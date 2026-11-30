@@ -13,6 +13,7 @@ import {
 } from '../services/api';
 import { authService } from '../services/authService';
 import {
+  GuestSessionData,
   LoginRequestDTO,
   PerfilUsuario,
   RegisterRequestDTO,
@@ -24,6 +25,12 @@ export interface AuthContextData {
   token: string | null;
   loading: boolean;
   isAuthenticated: boolean;
+  isGuest: boolean;
+  guestData: GuestSessionData | null;
+  lastGuestProtocol: string | null;
+  startGuestSession: (nomeCompleto: string, telefone: string) => void;
+  clearGuestSession: (protocoloGerado?: string) => void;
+  dismissGuestProtocolNotice: () => void;
   signIn: (
     emailOrCredentials: string | LoginRequestDTO,
     senha?: string
@@ -45,6 +52,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const [user, setUser] = useState<Usuario | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [guestData, setGuestData] = useState<GuestSessionData | null>(null);
+  const [lastGuestProtocol, setLastGuestProtocol] = useState<string | null>(
+    null
+  );
 
   useEffect(() => {
     async function loadStorageData() {
@@ -72,6 +83,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     loadStorageData();
   }, []);
 
+  const startGuestSession = useCallback(
+    (nomeCompleto: string, telefone: string) => {
+      setLastGuestProtocol(null);
+      setGuestData({
+        nomeCompleto: nomeCompleto.trim(),
+        telefone: telefone.trim(),
+        isGuest: true,
+      });
+    },
+    []
+  );
+
+  const clearGuestSession = useCallback((protocoloGerado?: string) => {
+    if (protocoloGerado) {
+      setLastGuestProtocol(protocoloGerado);
+    }
+    setGuestData(null);
+  }, []);
+
+  const dismissGuestProtocolNotice = useCallback(() => {
+    setLastGuestProtocol(null);
+  }, []);
+
   const signIn = useCallback(
     async (
       emailOrCredentials: string | LoginRequestDTO,
@@ -84,6 +118,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
       const response = await authService.login(credentials);
 
+      setGuestData(null);
+      setLastGuestProtocol(null);
       setAxiosAuthToken(response.token);
       setToken(response.token);
       setUser(response.usuario);
@@ -127,6 +163,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     await AsyncStorage.multiRemove([STORAGE_KEYS.TOKEN, STORAGE_KEYS.USER]);
     setToken(null);
     setUser(null);
+    setGuestData(null);
   }, []);
 
   useEffect(() => {
@@ -146,6 +183,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         token,
         loading,
         isAuthenticated: !!user && !!token,
+        isGuest: !!guestData?.isGuest,
+        guestData,
+        lastGuestProtocol,
+        startGuestSession,
+        clearGuestSession,
+        dismissGuestProtocolNotice,
         signIn,
         signUp,
         signOut,

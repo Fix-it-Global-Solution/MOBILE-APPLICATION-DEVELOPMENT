@@ -139,12 +139,16 @@ export const ocorrenciaService = {
         titulo: dto.titulo.trim(),
         descricao: dto.descricao.trim(),
         categoria: dto.categoria,
+        categoriaCustomizada: dto.categoriaCustomizada,
         criticidade: dto.criticidade,
         latitude: dto.latitude,
         longitude: dto.longitude,
         enderecoReferencia: dto.enderecoReferencia.trim(),
         fotoUrl: dto.fotoUrl,
         usuarioId: dto.usuarioId,
+        solicitanteNome: dto.solicitanteNome,
+        solicitanteTelefone: dto.solicitanteTelefone,
+        isGuest: dto.isGuest,
       });
 
       const created = normalizeApiOcorrencia({
@@ -153,6 +157,8 @@ export const ocorrenciaService = {
         criticidade: dto.criticidade,
         usuarioId: dto.usuarioId,
         autorNome,
+        solicitanteNome: dto.solicitanteNome,
+        solicitanteTelefone: dto.solicitanteTelefone,
       });
 
       const current = await getStoredOcorrencias();
@@ -178,6 +184,7 @@ export const ocorrenciaService = {
         titulo: dto.titulo.trim(),
         descricao: dto.descricao.trim(),
         categoria: dto.categoria,
+        categoriaCustomizada: dto.categoriaCustomizada,
         criticidade: dto.criticidade,
         latitude: dto.latitude,
         longitude: dto.longitude,
@@ -187,6 +194,8 @@ export const ocorrenciaService = {
         dataAbertura: new Date().toISOString(),
         usuarioId: dto.usuarioId,
         autorNome,
+        solicitanteNome: dto.solicitanteNome,
+        solicitanteTelefone: dto.solicitanteTelefone,
         protocoloOs: `OS-2026-${newId}`,
         secretariaRecomendada: meta.secretaria,
         parecerIa: `Triagem Spring AI (Gemini 1.5 Flash): Incidente de "${meta.label}" georreferenciado em (${dto.latitude.toFixed(

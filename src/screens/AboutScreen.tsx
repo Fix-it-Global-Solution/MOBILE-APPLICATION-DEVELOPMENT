@@ -1,16 +1,29 @@
 import React, { useState } from 'react';
+import { ScrollView, StyleSheet } from 'react-native';
 import {
-  ScrollView,
-  StyleSheet,
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
+import {
+  Appbar,
+  Avatar,
+  Button,
+  Card,
+  Chip,
+  Divider,
+  IconButton,
+  SegmentedButtons,
+  Surface,
+  Switch,
   Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+  useTheme,
+} from 'react-native-paper';
 import { Ionicons } from '@expo/vector-icons';
 import { FixItLogo } from '../components/FixItLogo';
+import { PrimaryButton } from '../components/PrimaryButton';
 import { useAuth } from '../context/AuthContext';
-import { colors, radius, shadows, spacing, typography } from '../styles/theme';
+import { ThemeMode, useAppTheme } from '../context/ThemeContext';
+import { radius, spacing } from '../styles/theme';
 
 export const APP_VERSION = 'Versão 1.0.0';
 export const COMMIT_HASH_REF = '9c13b49';
@@ -50,6 +63,9 @@ const EQUIPE_2TDSPF: TeamMember[] = [
 ];
 
 export const AboutScreen: React.FC = () => {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const { themeMode, isDarkMode, toggleTheme, setThemeMode } = useAppTheme();
   const { user, signOut } = useAuth();
   const [copiedFeedback, setCopiedFeedback] = useState(false);
 
@@ -59,366 +75,439 @@ export const AboutScreen: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeAreaView
+      edges={['top', 'left', 'right']}
+      style={[styles.screen, { backgroundColor: theme.colors.background }]}
+    >
+      <Appbar.Header
+        mode="small"
+        elevated
+        statusBarHeight={0}
+        style={{ backgroundColor: theme.colors.surface }}
+      >
+        <Appbar.Content
+          title="Sobre & Configurações"
+          subtitle={`Fix-It CitizenTech (${APP_VERSION})`}
+        />
+        <IconButton
+          icon={isDarkMode ? 'sunny-outline' : 'moon-outline'}
+          iconColor={theme.colors.primary}
+          onPress={toggleTheme}
+          accessibilityLabel="Alternar entre modo claro e escuro"
+        />
+        <IconButton
+          icon="log-out-outline"
+          iconColor={theme.colors.error}
+          onPress={signOut}
+          accessibilityLabel="Sair da Conta"
+        />
+      </Appbar.Header>
+
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.xxl },
+        ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.heroCard}>
-          <FixItLogo size="lg" showTagline />
-          <Text style={styles.appTitle}>Fix-It • Zeladoria Urbana Sustentável</Text>
-          <Text style={styles.appVersionBadge}>
-            Global Solution FIAP • CitizenTech ({APP_VERSION})
-          </Text>
-          <Text style={styles.appDescription}>
-            Plataforma CitizenTech de zeladoria urbana sustentável que conecta
-            munícipes e gestão pública em tempo real. Utiliza geolocalização
-            GPS, triagem inteligente por Visão Computacional (Spring AI + Google
-            Gemini) e mensageria assíncrona (RabbitMQ) para priorizar e acelerar
-            a manutenção da infraestrutura da cidade.
-          </Text>
-        </View>
-
-        <View style={styles.sectionCard}>
-          <View style={styles.sectionHeader}>
-            <Ionicons name="people-outline" size={20} color={colors.accent} />
-            <Text style={styles.sectionTitle}>
-              Integrantes da Equipe • Turma 2TDSPF
-            </Text>
-          </View>
-
-          {EQUIPE_2TDSPF.map((integrante) => (
-            <View key={integrante.rm} style={styles.memberRow}>
-              <View style={styles.avatarCircle}>
-                <Text style={styles.avatarInitials}>
-                  {integrante.nome
-                    .split(' ')
-                    .slice(0, 2)
-                    .map((n) => n[0])
-                    .join('')}
-                </Text>
-              </View>
-
-              <View style={styles.memberInfo}>
-                <Text style={styles.memberName}>{integrante.nome}</Text>
-                <Text style={styles.memberFormattedLine}>
-                  {integrante.nome} | RM: {integrante.rm} | {integrante.turma}
-                </Text>
-                <Text style={styles.memberRole}>{integrante.funcao}</Text>
-              </View>
-
-              <View style={styles.rmBadge}>
-                <Text style={styles.rmText}>RM {integrante.rm}</Text>
-                <Text style={styles.turmaSmall}>{integrante.turma}</Text>
-              </View>
-            </View>
-          ))}
-        </View>
-
-        <View style={styles.sectionCard}>
-          <View style={styles.sectionHeader}>
-            <Ionicons
-              name="layers-outline"
-              size={20}
-              color={colors.primary}
-            />
-            <Text style={styles.sectionTitle}>
-              Ecossistema Tecnológico Integrado
-            </Text>
-          </View>
-
-          <View style={styles.techPillsGrid}>
-            {[
-              'React Native + Expo',
-              'TypeScript Strict',
-              'Axios + JWT RBAC',
-              'Java Spring Boot 3',
-              'Spring AI (Gemini 1.5)',
-              'RabbitMQ Async Queue',
-              'Oracle SQL + MongoDB',
-              'Azure DevOps CI/CD',
-            ].map((tech) => (
-              <View key={tech} style={styles.techPill}>
-                <Text style={styles.techPillText}>{tech}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-
-        <View style={styles.userSessionCard}>
-          <View style={styles.userSessionRow}>
-            <Ionicons
-              name="person-circle-outline"
-              size={38}
-              color={colors.primary}
-            />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.sessionUserTitle}>
-                Sessão Ativa: {user?.nome || 'Munícipe'}
-              </Text>
-              <Text style={styles.sessionUserEmail}>
-                {user?.email} • {user?.perfil || 'ROLE_CIDADAO'}
-              </Text>
-            </View>
-          </View>
-
-          <TouchableOpacity
-            style={styles.logoutSolidButton}
-            onPress={signOut}
-            activeOpacity={0.85}
-          >
-            <Ionicons name="log-out-outline" size={20} color="#FFFFFF" />
-            <Text style={styles.logoutSolidButtonText}>Sair</Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.footerVersionCard}>
-          <View style={styles.footerVersionRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.footerVersionText}>{APP_VERSION}</Text>
-              <Text style={styles.footerCommitText}>
-                Commit Hash de Referência: {COMMIT_HASH_REF}
-              </Text>
-            </View>
-
-            <TouchableOpacity
-              style={styles.copyHashBtn}
-              onPress={handleCopyHash}
-              activeOpacity={0.8}
+        <Card
+          mode="elevated"
+          elevation={1}
+          style={[styles.card, { backgroundColor: theme.colors.surface }]}
+        >
+          <Card.Content style={styles.heroContent}>
+            <FixItLogo size="lg" showTagline />
+            <Text
+              variant="titleLarge"
+              style={[styles.appTitle, { color: theme.colors.onSurface }]}
             >
+              Fix-It • Zeladoria Urbana Sustentável
+            </Text>
+            <Chip
+              compact
+              mode="flat"
+              style={{
+                backgroundColor: theme.colors.primaryContainer,
+                marginTop: spacing.xs,
+              }}
+              textStyle={{
+                color: theme.colors.onPrimaryContainer,
+                fontWeight: '700',
+                fontSize: 11.5,
+              }}
+            >
+              Global Solution FIAP • CitizenTech ({APP_VERSION})
+            </Chip>
+            <Text
+              variant="bodyMedium"
+              style={[
+                styles.appDescription,
+                { color: theme.colors.onSurfaceVariant },
+              ]}
+            >
+              Plataforma CitizenTech de zeladoria urbana sustentável que conecta
+              munícipes e gestão pública em tempo real. Utiliza geolocalização
+              GPS, triagem inteligente por Visão Computacional (Spring AI +
+              Google Gemini) e mensageria assíncrona (RabbitMQ) para priorizar e
+              acelerar a manutenção da infraestrutura da cidade.
+            </Text>
+          </Card.Content>
+        </Card>
+
+        <Card
+          mode="elevated"
+          elevation={1}
+          style={[styles.card, { backgroundColor: theme.colors.surface }]}
+        >
+          <Card.Content>
+            <Surface style={styles.themeRow} elevation={0}>
+              <Surface style={styles.sectionHeaderInline} elevation={0}>
+                <Ionicons
+                  name={isDarkMode ? 'moon-outline' : 'sunny-outline'}
+                  size={20}
+                  color={theme.colors.primary}
+                />
+                <Surface
+                  style={{ flex: 1, backgroundColor: 'transparent' }}
+                  elevation={0}
+                >
+                  <Text
+                    variant="titleMedium"
+                    style={{ color: theme.colors.onSurface, fontWeight: '700' }}
+                  >
+                    Aparência (Material Design 3)
+                  </Text>
+                  <Text
+                    variant="bodySmall"
+                    style={{ color: theme.colors.onSurfaceVariant }}
+                  >
+                    Tema atual: {isDarkMode ? 'Modo Escuro' : 'Modo Claro'}
+                  </Text>
+                </Surface>
+              </Surface>
+              <Switch
+                value={isDarkMode}
+                onValueChange={toggleTheme}
+                color={theme.colors.primary}
+              />
+            </Surface>
+
+            <SegmentedButtons
+              value={themeMode}
+              onValueChange={(val) => setThemeMode(val as ThemeMode)}
+              style={{ marginTop: spacing.md }}
+              buttons={[
+                {
+                  value: 'light',
+                  label: 'Modo Claro',
+                  icon: 'sunny-outline',
+                },
+                {
+                  value: 'dark',
+                  label: 'Modo Escuro',
+                  icon: 'moon-outline',
+                },
+              ]}
+            />
+          </Card.Content>
+        </Card>
+
+        <Card
+          mode="elevated"
+          elevation={1}
+          style={[styles.card, { backgroundColor: theme.colors.surface }]}
+        >
+          <Card.Content>
+            <Surface style={styles.sectionHeader} elevation={0}>
               <Ionicons
-                name={copiedFeedback ? 'checkmark' : 'git-commit-outline'}
-                size={16}
-                color={copiedFeedback ? colors.primary : colors.accent}
+                name="people-outline"
+                size={20}
+                color={theme.colors.secondary}
               />
               <Text
-                style={[
-                  styles.copyHashText,
-                  copiedFeedback && { color: colors.primary },
-                ]}
+                variant="titleMedium"
+                style={{ color: theme.colors.onSurface, fontWeight: '700' }}
               >
-                {copiedFeedback ? 'Copiado' : `#${COMMIT_HASH_REF}`}
+                Integrantes da Equipe • Turma 2TDSPF
               </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+            </Surface>
+
+            {EQUIPE_2TDSPF.map((integrante, index) => (
+              <React.Fragment key={integrante.rm}>
+                {index > 0 && <Divider style={{ marginVertical: spacing.xs }} />}
+                <Surface style={styles.memberRow} elevation={0}>
+                  <Avatar.Text
+                    size={42}
+                    label={integrante.nome
+                      .split(' ')
+                      .slice(0, 2)
+                      .map((n) => n[0])
+                      .join('')}
+                    color={theme.colors.onPrimaryContainer}
+                    style={{ backgroundColor: theme.colors.primaryContainer }}
+                  />
+
+                  <Surface style={styles.memberInfo} elevation={0}>
+                    <Text
+                      variant="titleSmall"
+                      style={{
+                        color: theme.colors.onSurface,
+                        fontWeight: '700',
+                      }}
+                    >
+                      {integrante.nome}
+                    </Text>
+                    <Text
+                      variant="labelSmall"
+                      style={{
+                        color: theme.colors.secondary,
+                        marginTop: 2,
+                      }}
+                    >
+                      {integrante.nome} | RM: {integrante.rm} |{' '}
+                      {integrante.turma}
+                    </Text>
+                    <Text
+                      variant="bodySmall"
+                      style={{
+                        color: theme.colors.onSurfaceVariant,
+                        marginTop: 2,
+                      }}
+                    >
+                      {integrante.funcao}
+                    </Text>
+                  </Surface>
+
+                  <Chip
+                    compact
+                    mode="outlined"
+                    textStyle={{
+                      color: theme.colors.secondary,
+                      fontSize: 11,
+                      fontWeight: '700',
+                    }}
+                  >
+                    RM {integrante.rm}
+                  </Chip>
+                </Surface>
+              </React.Fragment>
+            ))}
+          </Card.Content>
+        </Card>
+
+        <Card
+          mode="elevated"
+          elevation={1}
+          style={[styles.card, { backgroundColor: theme.colors.surface }]}
+        >
+          <Card.Content>
+            <Surface style={styles.sectionHeader} elevation={0}>
+              <Ionicons
+                name="layers-outline"
+                size={20}
+                color={theme.colors.primary}
+              />
+              <Text
+                variant="titleMedium"
+                style={{ color: theme.colors.onSurface, fontWeight: '700' }}
+              >
+                Ecossistema Tecnológico Integrado
+              </Text>
+            </Surface>
+
+            <Surface style={styles.techPillsGrid} elevation={0}>
+              {[
+                'React Native + Expo',
+                'React Native Paper (MD3)',
+                'TypeScript Strict',
+                'Axios + JWT RBAC',
+                'Java Spring Boot 3',
+                'Spring AI (Gemini 1.5)',
+                'RabbitMQ Async Queue',
+                'Oracle SQL + MongoDB',
+                'Azure DevOps CI/CD',
+              ].map((tech) => (
+                <Chip
+                  key={tech}
+                  compact
+                  mode="outlined"
+                  style={{ backgroundColor: theme.colors.surfaceVariant }}
+                  textStyle={{
+                    color: theme.colors.onSurfaceVariant,
+                    fontSize: 11.5,
+                  }}
+                >
+                  {tech}
+                </Chip>
+              ))}
+            </Surface>
+          </Card.Content>
+        </Card>
+
+        <Card
+          mode="elevated"
+          elevation={1}
+          style={[styles.card, { backgroundColor: theme.colors.surface }]}
+        >
+          <Card.Content>
+            <Surface style={styles.userSessionRow} elevation={0}>
+              <Avatar.Icon
+                size={42}
+                icon="person-circle-outline"
+                color={theme.colors.onPrimaryContainer}
+                style={{ backgroundColor: theme.colors.primaryContainer }}
+              />
+              <Surface
+                style={{ flex: 1, backgroundColor: 'transparent' }}
+                elevation={0}
+              >
+                <Text
+                  variant="titleSmall"
+                  style={{ color: theme.colors.onSurface, fontWeight: '700' }}
+                >
+                  Sessão Ativa: {user?.nome || 'Munícipe'}
+                </Text>
+                <Text
+                  variant="bodySmall"
+                  style={{
+                    color: theme.colors.onSurfaceVariant,
+                    marginTop: 2,
+                  }}
+                >
+                  {user?.email} • {user?.perfil || 'ROLE_CIDADAO'}
+                </Text>
+              </Surface>
+            </Surface>
+
+            <PrimaryButton
+              title="Sair"
+              variant="danger"
+              icon="log-out-outline"
+              onPress={signOut}
+              style={{ marginTop: spacing.md }}
+            />
+          </Card.Content>
+        </Card>
+
+        <Card
+          mode="outlined"
+          style={[
+            styles.card,
+            {
+              backgroundColor: theme.colors.surface,
+              borderColor: theme.colors.outlineVariant,
+            },
+          ]}
+        >
+          <Card.Content style={styles.footerVersionRow}>
+            <Surface
+              style={{ flex: 1, backgroundColor: 'transparent' }}
+              elevation={0}
+            >
+              <Text
+                variant="titleSmall"
+                style={{ color: theme.colors.onSurface, fontWeight: '700' }}
+              >
+                {APP_VERSION}
+              </Text>
+              <Text
+                variant="labelMedium"
+                style={{ color: theme.colors.primary, marginTop: 4 }}
+              >
+                Commit Hash de Referência: {COMMIT_HASH_REF}
+              </Text>
+            </Surface>
+
+            <Button
+              mode="contained-tonal"
+              compact
+              icon={copiedFeedback ? 'checkmark' : 'git-commit-outline'}
+              onPress={handleCopyHash}
+            >
+              {copiedFeedback ? 'Copiado' : `#${COMMIT_HASH_REF}`}
+            </Button>
+          </Card.Content>
+        </Card>
       </ScrollView>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
+  screen: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   scrollContent: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
     paddingBottom: spacing.xxxl,
   },
-  heroCard: {
-    backgroundColor: '#1E1E1E',
-    borderRadius: radius.xl,
-    padding: spacing.xl,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#333333',
+  card: {
+    borderRadius: radius.lg,
     marginBottom: spacing.lg,
-    ...shadows.card,
+  },
+  heroContent: {
+    alignItems: 'center',
+    paddingVertical: spacing.lg,
   },
   appTitle: {
-    ...typography.h2,
     textAlign: 'center',
+    fontWeight: '700',
     marginTop: spacing.md,
   },
-  appVersionBadge: {
-    color: colors.primary,
-    fontSize: 12,
-    fontWeight: '700',
-    marginTop: 4,
-  },
   appDescription: {
-    ...typography.body,
     textAlign: 'center',
     marginTop: spacing.sm,
+    lineHeight: 20,
   },
-  sectionCard: {
-    backgroundColor: '#1E1E1E',
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: '#333333',
-    marginBottom: spacing.lg,
-    ...shadows.card,
+  themeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    backgroundColor: 'transparent',
+  },
+  sectionHeaderInline: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: 'transparent',
   },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
     marginBottom: spacing.md,
-  },
-  sectionTitle: {
-    ...typography.h3,
+    backgroundColor: 'transparent',
   },
   memberRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: spacing.sm + 4,
-    borderTopWidth: 1,
-    borderTopColor: '#333333',
+    paddingVertical: spacing.sm,
     gap: spacing.md,
-  },
-  avatarCircle: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: colors.primaryMuted,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarInitials: {
-    color: colors.primary,
-    fontSize: 14,
-    fontWeight: '800',
+    backgroundColor: 'transparent',
   },
   memberInfo: {
     flex: 1,
-  },
-  memberName: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  memberFormattedLine: {
-    color: colors.accent,
-    fontSize: 11.5,
-    fontWeight: '600',
-    marginTop: 2,
-  },
-  memberRole: {
-    color: '#A1A1AA',
-    fontSize: 11.5,
-    marginTop: 2,
-  },
-  rmBadge: {
-    alignItems: 'flex-end',
-    backgroundColor: '#121212',
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: 5,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: '#333333',
-  },
-  rmText: {
-    color: colors.accent,
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  turmaSmall: {
-    color: colors.textMuted,
-    fontSize: 10,
-    fontWeight: '700',
+    backgroundColor: 'transparent',
   },
   techPillsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
-  },
-  techPill: {
-    backgroundColor: '#121212',
-    borderWidth: 1,
-    borderColor: '#333333',
-    borderRadius: radius.full,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 6,
-  },
-  techPillText: {
-    color: '#A1A1AA',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  userSessionCard: {
-    backgroundColor: '#1E1E1E',
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: '#333333',
-    marginBottom: spacing.lg,
-    ...shadows.card,
+    backgroundColor: 'transparent',
   },
   userSessionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm + 2,
-  },
-  sessionUserTitle: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  sessionUserEmail: {
-    color: '#A1A1AA',
-    fontSize: 12,
-    marginTop: 2,
-  },
-  logoutSolidButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    backgroundColor: '#EF4444',
-    minHeight: 50,
-    borderRadius: radius.md,
-    marginTop: spacing.md,
-    paddingHorizontal: spacing.lg,
-  },
-  logoutSolidButtonText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '800',
-    letterSpacing: 0.3,
-  },
-  footerVersionCard: {
-    backgroundColor: '#121212',
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: '#333333',
+    backgroundColor: 'transparent',
   },
   footerVersionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.md,
-  },
-  footerVersionText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  footerCommitText: {
-    color: colors.primary,
-    fontSize: 12.5,
-    fontWeight: '700',
-    marginTop: 4,
-  },
-  copyHashBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: colors.accentMuted,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.accent,
-  },
-  copyHashText: {
-    color: colors.accent,
-    fontSize: 12,
-    fontWeight: '700',
   },
 });

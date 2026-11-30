@@ -8,12 +8,24 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
+} from 'react-native';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
+import {
+  Appbar,
+  Avatar,
+  Card,
+  Chip,
+  Divider,
+  IconButton,
+  SegmentedButtons,
+  Surface,
   Text,
   TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+  useTheme,
+} from 'react-native-paper';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomInput } from '../components/CustomInput';
@@ -21,12 +33,18 @@ import { OcorrenciaCard } from '../components/OcorrenciaCard';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { useAuth } from '../context/AuthContext';
 import { useOcorrencias } from '../context/OcorrenciaContext';
+import { useAppTheme } from '../context/ThemeContext';
 import {
   CATEGORIAS_META,
   CRITICIDADE_META,
   STATUS_META,
 } from '../services/mockData';
-import { colors, radius, spacing, typography } from '../styles/theme';
+import {
+  getCriticidadeColors,
+  getStatusColors,
+  radius,
+  spacing,
+} from '../styles/theme';
 import {
   CategoriaOcorrencia,
   CriticidadeNivel,
@@ -39,6 +57,9 @@ type Props = BottomTabScreenProps<MainTabParamList, 'MyOcorrencias'>;
 type EscopoGestor = 'TODAS_OS' | 'MEUS_REGISTROS';
 
 export const MyOcorrenciasScreen: React.FC<Props> = ({ navigation }) => {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const { isDarkMode, toggleTheme } = useAppTheme();
   const { user, signOut } = useAuth();
   const isGestor = user?.perfil === 'ROLE_GESTOR';
 
@@ -230,160 +251,150 @@ export const MyOcorrenciasScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <View style={styles.container}>
-        <View style={styles.headerRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.title}>
-              {isGestor ? 'Gestão de Chamados' : 'Meus Chamados'}
-            </Text>
-            <Text style={styles.subtitle}>
-              {isGestor
-                ? 'Gerencie todas as Ordens de Serviço dos munícipes ou seus próprios registros'
-                : 'Acompanhe o parecer da IA, edite os dados ou cancele suas solicitações'}
-            </Text>
-          </View>
-          <View style={styles.headerRightActions}>
-            <View
-              style={[
-                styles.countBadge,
-                isGestor && {
-                  backgroundColor: colors.accentMuted,
-                  borderColor: colors.accent,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.countText,
-                  isGestor && { color: colors.accent },
-                ]}
-              >
-                {baseList.length}
-              </Text>
-            </View>
-            <TouchableOpacity
-              style={styles.logoutHeaderBtn}
-              onPress={signOut}
-              activeOpacity={0.8}
-              accessibilityLabel="Sair da Conta"
-            >
-              <Ionicons
-                name="log-out-outline"
-                size={18}
-                color={colors.danger}
-              />
-            </TouchableOpacity>
-          </View>
-        </View>
+    <SafeAreaView
+      edges={['top', 'left', 'right']}
+      style={[styles.screen, { backgroundColor: theme.colors.background }]}
+    >
+      <Appbar.Header
+        mode="small"
+        elevated
+        statusBarHeight={0}
+        style={{ backgroundColor: theme.colors.surface }}
+      >
+        <Appbar.Content
+          title={isGestor ? 'Gestão de Chamados' : 'Meus Chamados'}
+          subtitle={
+            isGestor
+              ? 'Ordens de Serviço do Município'
+              : 'Acompanhamento de Solicitações'
+          }
+        />
+        <Chip
+          compact
+          mode="flat"
+          style={{
+            backgroundColor: isGestor
+              ? theme.colors.secondaryContainer
+              : theme.colors.primaryContainer,
+            marginRight: spacing.xs,
+          }}
+          textStyle={{
+            color: isGestor
+              ? theme.colors.onSecondaryContainer
+              : theme.colors.onPrimaryContainer,
+            fontWeight: '700',
+          }}
+        >
+          {baseList.length}
+        </Chip>
+        <IconButton
+          icon={isDarkMode ? 'sunny-outline' : 'moon-outline'}
+          iconColor={theme.colors.primary}
+          onPress={toggleTheme}
+          accessibilityLabel="Alternar entre modo claro e escuro"
+        />
+        <IconButton
+          icon="log-out-outline"
+          iconColor={theme.colors.error}
+          onPress={signOut}
+          accessibilityLabel="Sair da Conta"
+        />
+      </Appbar.Header>
 
+      <Surface style={styles.container} elevation={0}>
         {isGestor && (
-          <View style={styles.gestorSwitchRow}>
-            <TouchableOpacity
-              style={[
-                styles.gestorSwitchBtn,
-                escopoGestor === 'TODAS_OS' && styles.gestorSwitchBtnActive,
-              ]}
-              onPress={() => setEscopoGestor('TODAS_OS')}
-            >
-              <Ionicons
-                name="briefcase-outline"
-                size={14}
-                color={
-                  escopoGestor === 'TODAS_OS'
-                    ? colors.textInverse
-                    : colors.textSecondary
-                }
-              />
-              <Text
-                style={[
-                  styles.gestorSwitchText,
-                  escopoGestor === 'TODAS_OS' &&
-                    styles.gestorSwitchTextActive,
-                ]}
-              >
-                Todas as OS da Cidade ({ocorrencias.length})
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.gestorSwitchBtn,
-                escopoGestor === 'MEUS_REGISTROS' &&
-                  styles.gestorSwitchBtnActive,
-              ]}
-              onPress={() => setEscopoGestor('MEUS_REGISTROS')}
-            >
-              <Ionicons
-                name="person-outline"
-                size={14}
-                color={
-                  escopoGestor === 'MEUS_REGISTROS'
-                    ? colors.textInverse
-                    : colors.textSecondary
-                }
-              />
-              <Text
-                style={[
-                  styles.gestorSwitchText,
-                  escopoGestor === 'MEUS_REGISTROS' &&
-                    styles.gestorSwitchTextActive,
-                ]}
-              >
-                Abertos por Mim ({minhasOcorrencias.length})
-              </Text>
-            </TouchableOpacity>
-          </View>
+          <SegmentedButtons
+            value={escopoGestor}
+            onValueChange={(val) => setEscopoGestor(val as EscopoGestor)}
+            style={styles.gestorSwitchRow}
+            buttons={[
+              {
+                value: 'TODAS_OS',
+                label: `Todas as OS (${ocorrencias.length})`,
+                icon: 'briefcase-outline',
+              },
+              {
+                value: 'MEUS_REGISTROS',
+                label: `Meus (${minhasOcorrencias.length})`,
+                icon: 'person-outline',
+              },
+            ]}
+          />
         )}
 
-        <View style={styles.searchBar}>
-          <Ionicons
-            name="search-outline"
-            size={18}
-            color={colors.textSecondary}
-          />
-          <TextInput
-            style={styles.searchInput}
-            placeholder={
-              isGestor
-                ? 'Buscar por protocolo, solicitante, rua ou título...'
-                : 'Buscar nos meus chamados por protocolo ou rua...'
-            }
-            placeholderTextColor={colors.textMuted}
-            value={busca}
-            onChangeText={setBusca}
-          />
-          {!!busca && (
-            <TouchableOpacity onPress={() => setBusca('')}>
-              <Ionicons
-                name="close-circle"
-                size={18}
-                color={colors.textSecondary}
+        <TextInput
+          mode="outlined"
+          dense
+          placeholder={
+            isGestor
+              ? 'Buscar por protocolo, solicitante, rua ou título...'
+              : 'Buscar nos meus chamados por protocolo ou rua...'
+          }
+          value={busca}
+          onChangeText={setBusca}
+          style={[
+            styles.searchInput,
+            { backgroundColor: theme.colors.surface },
+          ]}
+          left={<TextInput.Icon icon="search-outline" />}
+          right={
+            busca ? (
+              <TextInput.Icon
+                icon="close-circle"
+                onPress={() => setBusca('')}
               />
-            </TouchableOpacity>
-          )}
-        </View>
+            ) : undefined
+          }
+        />
 
         {!!actionError && (
-          <View style={styles.errorBanner}>
+          <Surface
+            elevation={0}
+            style={[
+              styles.feedbackBanner,
+              { backgroundColor: theme.colors.errorContainer },
+            ]}
+          >
             <Ionicons
               name="alert-circle-outline"
               size={18}
-              color={colors.danger}
+              color={theme.colors.onErrorContainer}
             />
-            <Text style={styles.errorBannerText}>{actionError}</Text>
-          </View>
+            <Text
+              variant="bodySmall"
+              style={[
+                styles.feedbackText,
+                { color: theme.colors.onErrorContainer },
+              ]}
+            >
+              {actionError}
+            </Text>
+          </Surface>
         )}
 
         {!!successFeedback && (
-          <View style={styles.successBanner}>
+          <Surface
+            elevation={0}
+            style={[
+              styles.feedbackBanner,
+              { backgroundColor: theme.colors.primaryContainer },
+            ]}
+          >
             <Ionicons
               name="checkmark-circle-outline"
               size={18}
-              color={colors.primary}
+              color={theme.colors.onPrimaryContainer}
             />
-            <Text style={styles.successBannerText}>{successFeedback}</Text>
-          </View>
+            <Text
+              variant="bodySmall"
+              style={[
+                styles.feedbackText,
+                { color: theme.colors.onPrimaryContainer },
+              ]}
+            >
+              {successFeedback}
+            </Text>
+          </Surface>
         )}
 
         <FlatList
@@ -392,7 +403,10 @@ export const MyOcorrenciasScreen: React.FC<Props> = ({ navigation }) => {
           refreshing={loading}
           onRefresh={refreshOcorrencias}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[
+            styles.listContent,
+            { paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.xxl },
+          ]}
           renderItem={({ item }) => (
             <OcorrenciaCard
               ocorrencia={item}
@@ -403,27 +417,52 @@ export const MyOcorrenciasScreen: React.FC<Props> = ({ navigation }) => {
             />
           )}
           ListEmptyComponent={
-            <View style={styles.emptyBox}>
-              <View style={styles.emptyIconCircle}>
-                <Ionicons
-                  name="folder-open-outline"
-                  size={34}
-                  color={colors.primary}
+            <Card
+              mode="elevated"
+              elevation={1}
+              style={[
+                styles.emptyCard,
+                { backgroundColor: theme.colors.surface },
+              ]}
+            >
+              <Card.Content style={styles.emptyCardContent}>
+                <Avatar.Icon
+                  size={64}
+                  icon="folder-open-outline"
+                  color={theme.colors.onPrimaryContainer}
+                  style={{
+                    backgroundColor: theme.colors.primaryContainer,
+                    marginBottom: spacing.sm,
+                  }}
                 />
-              </View>
-              <Text style={styles.emptyTitle}>
-                Nenhuma ocorrência encontrada
-              </Text>
-              <Text style={styles.emptySubtitle}>
-                Você ainda não possui chamados registrados neste filtro.
-              </Text>
-              <PrimaryButton
-                title="Abrir Novo Chamado Agora"
-                icon="add-circle-outline"
-                onPress={() => navigation.navigate('CreateOcorrencia')}
-                style={{ marginTop: spacing.lg }}
-              />
-            </View>
+                <Text
+                  variant="titleMedium"
+                  style={{
+                    color: theme.colors.onSurface,
+                    fontWeight: '700',
+                    textAlign: 'center',
+                  }}
+                >
+                  Nenhuma ocorrência encontrada
+                </Text>
+                <Text
+                  variant="bodyMedium"
+                  style={{
+                    color: theme.colors.onSurfaceVariant,
+                    textAlign: 'center',
+                    marginTop: spacing.xs,
+                  }}
+                >
+                  Você ainda não possui chamados registrados neste filtro.
+                </Text>
+                <PrimaryButton
+                  title="Abrir Novo Chamado Agora"
+                  icon="add-circle-outline"
+                  onPress={() => navigation.navigate('CreateOcorrencia')}
+                  style={{ marginTop: spacing.lg }}
+                />
+              </Card.Content>
+            </Card>
           }
         />
 
@@ -433,30 +472,54 @@ export const MyOcorrenciasScreen: React.FC<Props> = ({ navigation }) => {
           animationType="slide"
           onRequestClose={() => setDetalheSelecionado(null)}
         >
-          <View style={styles.modalOverlay}>
-            <View style={styles.modalCard}>
+          <Surface
+            elevation={0}
+            style={[
+              styles.modalOverlay,
+              { backgroundColor: theme.colors.backdrop },
+            ]}
+          >
+            <Surface
+              elevation={4}
+              style={[
+                styles.modalCard,
+                { backgroundColor: theme.colors.surface },
+              ]}
+            >
               {detalheSelecionado && (
                 <ScrollView showsVerticalScrollIndicator={false}>
-                  <View style={styles.modalHeader}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.modalProtocol}>
+                  <Surface style={styles.modalHeader} elevation={0}>
+                    <Surface
+                      style={{ flex: 1, backgroundColor: 'transparent' }}
+                      elevation={0}
+                    >
+                      <Text
+                        variant="labelSmall"
+                        style={{
+                          color: theme.colors.primary,
+                          fontWeight: '700',
+                          letterSpacing: 0.6,
+                        }}
+                      >
                         ORDEM DE SERVIÇO #{detalheSelecionado.protocoloOs}
                       </Text>
-                      <Text style={styles.modalTitle}>
+                      <Text
+                        variant="titleLarge"
+                        style={{
+                          color: theme.colors.onSurface,
+                          fontWeight: '700',
+                          marginTop: 2,
+                        }}
+                      >
                         {detalheSelecionado.titulo}
                       </Text>
-                    </View>
-                    <TouchableOpacity
-                      style={styles.closeBtn}
+                    </Surface>
+                    <IconButton
+                      icon="close"
+                      mode="contained-tonal"
                       onPress={() => setDetalheSelecionado(null)}
-                    >
-                      <Ionicons
-                        name="close"
-                        size={20}
-                        color={colors.textPrimary}
-                      />
-                    </TouchableOpacity>
-                  </View>
+                    />
+                  </Surface>
 
                   {detalheSelecionado.fotoUrl && (
                     <Image
@@ -465,107 +528,235 @@ export const MyOcorrenciasScreen: React.FC<Props> = ({ navigation }) => {
                     />
                   )}
 
-                  <View style={styles.modalMetaGrid}>
-                    <View style={styles.modalMetaItem}>
-                      <Text style={styles.metaLabel}>STATUS ATUAL</Text>
-                      <Text
-                        style={[
-                          styles.metaValue,
-                          {
-                            color: colors.status[detalheSelecionado.status],
-                          },
-                        ]}
-                      >
-                        {STATUS_META[detalheSelecionado.status].label}
-                      </Text>
-                    </View>
-
-                    <View style={styles.modalMetaItem}>
-                      <Text style={styles.metaLabel}>CRITICIDADE & SLA</Text>
-                      <Text
-                        style={[
-                          styles.metaValue,
-                          {
-                            color:
-                              colors.criticidade[
-                                detalheSelecionado.criticidade
-                              ],
-                          },
-                        ]}
-                      >
+                  <Surface style={styles.modalMetaGrid} elevation={0}>
+                    <Card
+                      mode="contained"
+                      style={[
+                        styles.modalMetaItem,
                         {
-                          CRITICIDADE_META[detalheSelecionado.criticidade]
-                            .label
-                        }{' '}
-                        •{' '}
-                        {
-                          CRITICIDADE_META[detalheSelecionado.criticidade]
-                            .slaHoras
-                        }
-                      </Text>
-                    </View>
-                  </View>
+                          backgroundColor: getStatusColors(
+                            theme,
+                            detalheSelecionado.status
+                          ).container,
+                        },
+                      ]}
+                    >
+                      <Card.Content style={styles.metaCardContent}>
+                        <Text
+                          variant="labelSmall"
+                          style={{
+                            color: getStatusColors(
+                              theme,
+                              detalheSelecionado.status
+                            ).onContainer,
+                            opacity: 0.85,
+                          }}
+                        >
+                          STATUS ATUAL
+                        </Text>
+                        <Text
+                          variant="titleSmall"
+                          style={{
+                            color: getStatusColors(
+                              theme,
+                              detalheSelecionado.status
+                            ).onContainer,
+                            fontWeight: '700',
+                            marginTop: 2,
+                          }}
+                        >
+                          {STATUS_META[detalheSelecionado.status].label}
+                        </Text>
+                      </Card.Content>
+                    </Card>
 
-                  <View style={styles.detailBlock}>
-                    <Text style={styles.detailSectionTitle}>
+                    <Card
+                      mode="contained"
+                      style={[
+                        styles.modalMetaItem,
+                        {
+                          backgroundColor: getCriticidadeColors(
+                            theme,
+                            detalheSelecionado.criticidade
+                          ).container,
+                        },
+                      ]}
+                    >
+                      <Card.Content style={styles.metaCardContent}>
+                        <Text
+                          variant="labelSmall"
+                          style={{
+                            color: getCriticidadeColors(
+                              theme,
+                              detalheSelecionado.criticidade
+                            ).onContainer,
+                            opacity: 0.85,
+                          }}
+                        >
+                          CRITICIDADE & SLA
+                        </Text>
+                        <Text
+                          variant="titleSmall"
+                          style={{
+                            color: getCriticidadeColors(
+                              theme,
+                              detalheSelecionado.criticidade
+                            ).onContainer,
+                            fontWeight: '700',
+                            marginTop: 2,
+                          }}
+                        >
+                          {
+                            CRITICIDADE_META[detalheSelecionado.criticidade]
+                              .label
+                          }{' '}
+                          •{' '}
+                          {
+                            CRITICIDADE_META[detalheSelecionado.criticidade]
+                              .slaHoras
+                          }
+                        </Text>
+                      </Card.Content>
+                    </Card>
+                  </Surface>
+
+                  <Surface style={styles.detailBlock} elevation={0}>
+                    <Text
+                      variant="labelLarge"
+                      style={{
+                        color: theme.colors.onSurface,
+                        fontWeight: '700',
+                      }}
+                    >
                       Solicitante do Chamado
                     </Text>
-                    <Text style={styles.detailText}>
-                      {detalheSelecionado.autorNome} (ID #{detalheSelecionado.usuarioId})
+                    <Text
+                      variant="bodyMedium"
+                      style={{
+                        color: theme.colors.onSurfaceVariant,
+                        marginTop: 2,
+                      }}
+                    >
+                      {detalheSelecionado.autorNome} (ID #
+                      {detalheSelecionado.usuarioId})
                     </Text>
-                  </View>
+                  </Surface>
 
-                  <View style={styles.detailBlock}>
-                    <Text style={styles.detailSectionTitle}>
+                  <Surface style={styles.detailBlock} elevation={0}>
+                    <Text
+                      variant="labelLarge"
+                      style={{
+                        color: theme.colors.onSurface,
+                        fontWeight: '700',
+                      }}
+                    >
                       Categoria & Secretaria Designada
                     </Text>
-                    <Text style={styles.detailText}>
+                    <Text
+                      variant="bodyMedium"
+                      style={{
+                        color: theme.colors.onSurfaceVariant,
+                        marginTop: 2,
+                      }}
+                    >
                       {CATEGORIAS_META[detalheSelecionado.categoria].label} —{' '}
                       {detalheSelecionado.secretariaRecomendada}
                     </Text>
-                  </View>
+                  </Surface>
 
-                  <View style={styles.detailBlock}>
-                    <Text style={styles.detailSectionTitle}>
+                  <Surface style={styles.detailBlock} elevation={0}>
+                    <Text
+                      variant="labelLarge"
+                      style={{
+                        color: theme.colors.onSurface,
+                        fontWeight: '700',
+                      }}
+                    >
                       Descrição do Incidente
                     </Text>
-                    <Text style={styles.detailText}>
+                    <Text
+                      variant="bodyMedium"
+                      style={{
+                        color: theme.colors.onSurfaceVariant,
+                        marginTop: 2,
+                      }}
+                    >
                       {detalheSelecionado.descricao}
                     </Text>
-                  </View>
+                  </Surface>
 
-                  <View style={styles.detailBlock}>
-                    <Text style={styles.detailSectionTitle}>
+                  <Surface style={styles.detailBlock} elevation={0}>
+                    <Text
+                      variant="labelLarge"
+                      style={{
+                        color: theme.colors.onSurface,
+                        fontWeight: '700',
+                      }}
+                    >
                       Localização Georreferenciada
                     </Text>
-                    <Text style={styles.detailText}>
+                    <Text
+                      variant="bodyMedium"
+                      style={{
+                        color: theme.colors.onSurfaceVariant,
+                        marginTop: 2,
+                      }}
+                    >
                       {detalheSelecionado.enderecoReferencia}
                     </Text>
-                    <Text style={styles.coordsMono}>
+                    <Text
+                      variant="labelSmall"
+                      style={{
+                        color: theme.colors.secondary,
+                        marginTop: 4,
+                      }}
+                    >
                       Lat: {detalheSelecionado.latitude.toFixed(6)} | Lng:{' '}
                       {detalheSelecionado.longitude.toFixed(6)}
                     </Text>
-                  </View>
+                  </Surface>
 
                   {detalheSelecionado.parecerIa && (
-                    <View style={styles.aiDetailCard}>
-                      <View style={styles.aiHeaderRow}>
-                        <Ionicons
-                          name="hardware-chip-outline"
-                          size={18}
-                          color={colors.primary}
-                        />
-                        <Text style={styles.aiDetailTitle}>
-                          Parecer Técnico Spring AI (Google Gemini)
+                    <Card
+                      mode="contained"
+                      style={[
+                        styles.aiDetailCard,
+                        { backgroundColor: theme.colors.primaryContainer },
+                      ]}
+                    >
+                      <Card.Content>
+                        <Surface style={styles.aiHeaderRow} elevation={0}>
+                          <Ionicons
+                            name="hardware-chip-outline"
+                            size={18}
+                            color={theme.colors.onPrimaryContainer}
+                          />
+                          <Text
+                            variant="titleSmall"
+                            style={{
+                              color: theme.colors.onPrimaryContainer,
+                              fontWeight: '700',
+                            }}
+                          >
+                            Parecer Técnico Spring AI (Google Gemini)
+                          </Text>
+                        </Surface>
+                        <Text
+                          variant="bodySmall"
+                          style={{
+                            color: theme.colors.onPrimaryContainer,
+                            lineHeight: 19,
+                          }}
+                        >
+                          {detalheSelecionado.parecerIa}
                         </Text>
-                      </View>
-                      <Text style={styles.aiDetailBody}>
-                        {detalheSelecionado.parecerIa}
-                      </Text>
-                    </View>
+                      </Card.Content>
+                    </Card>
                   )}
 
-                  <View style={styles.modalActions}>
+                  <Divider style={{ marginVertical: spacing.sm }} />
+
+                  <Surface style={styles.modalActions} elevation={0}>
                     <PrimaryButton
                       title={
                         isGestor
@@ -601,11 +792,11 @@ export const MyOcorrenciasScreen: React.FC<Props> = ({ navigation }) => {
                       onPress={() => setDetalheSelecionado(null)}
                       style={{ marginTop: spacing.sm }}
                     />
-                  </View>
+                  </Surface>
                 </ScrollView>
               )}
-            </View>
-          </View>
+            </Surface>
+          </Surface>
         </Modal>
 
         <Modal
@@ -616,92 +807,136 @@ export const MyOcorrenciasScreen: React.FC<Props> = ({ navigation }) => {
         >
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            style={styles.modalOverlay}
+            style={[
+              styles.modalOverlay,
+              { backgroundColor: theme.colors.backdrop },
+            ]}
           >
-            <View style={styles.modalCard}>
+            <Surface
+              elevation={4}
+              style={[
+                styles.modalCard,
+                { backgroundColor: theme.colors.surface },
+              ]}
+            >
               {editItem && (
                 <ScrollView
                   showsVerticalScrollIndicator={false}
                   keyboardShouldPersistTaps="handled"
                 >
-                  <View style={styles.modalHeader}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.modalProtocol}>
+                  <Surface style={styles.modalHeader} elevation={0}>
+                    <Surface
+                      style={{ flex: 1, backgroundColor: 'transparent' }}
+                      elevation={0}
+                    >
+                      <Text
+                        variant="labelSmall"
+                        style={{
+                          color: theme.colors.primary,
+                          fontWeight: '700',
+                          letterSpacing: 0.6,
+                        }}
+                      >
                         EDITAR CHAMADO #{editItem.protocoloOs}
                       </Text>
-                      <Text style={styles.modalTitle}>
+                      <Text
+                        variant="titleLarge"
+                        style={{
+                          color: theme.colors.onSurface,
+                          fontWeight: '700',
+                          marginTop: 2,
+                        }}
+                      >
                         {isGestor
                           ? 'Despacho & Atualização de OS'
                           : 'Editar Minha Ocorrência'}
                       </Text>
-                    </View>
-                    <TouchableOpacity
-                      style={styles.closeBtn}
+                    </Surface>
+                    <IconButton
+                      icon="close"
+                      mode="contained-tonal"
                       disabled={savingEdit}
                       onPress={() => setEditItem(null)}
-                    >
-                      <Ionicons
-                        name="close"
-                        size={20}
-                        color={colors.textPrimary}
-                      />
-                    </TouchableOpacity>
-                  </View>
+                    />
+                  </Surface>
 
                   {!!editError && (
-                    <View style={styles.errorBanner}>
+                    <Surface
+                      elevation={0}
+                      style={[
+                        styles.feedbackBanner,
+                        { backgroundColor: theme.colors.errorContainer },
+                      ]}
+                    >
                       <Ionicons
                         name="alert-circle-outline"
                         size={18}
-                        color={colors.danger}
+                        color={theme.colors.onErrorContainer}
                       />
-                      <Text style={styles.errorBannerText}>{editError}</Text>
-                    </View>
+                      <Text
+                        variant="bodySmall"
+                        style={[
+                          styles.feedbackText,
+                          { color: theme.colors.onErrorContainer },
+                        ]}
+                      >
+                        {editError}
+                      </Text>
+                    </Surface>
                   )}
 
-                  <Text style={styles.editSectionLabel}>
+                  <Text
+                    variant="labelLarge"
+                    style={[
+                      styles.editSectionLabel,
+                      { color: theme.colors.onSurface },
+                    ]}
+                  >
                     Categoria do Incidente
                   </Text>
-                  <View style={styles.editChipsWrap}>
+                  <Surface style={styles.editChipsWrap} elevation={0}>
                     {(
                       Object.keys(CATEGORIAS_META) as CategoriaOcorrencia[]
                     ).map((catKey) => {
                       const isSelected = editCategoria === catKey;
                       return (
-                        <TouchableOpacity
+                        <Chip
                           key={catKey}
-                          style={[
-                            styles.editOptionChip,
-                            isSelected && styles.editOptionChipActive,
-                          ]}
+                          selected={isSelected}
+                          mode={isSelected ? 'flat' : 'outlined'}
+                          icon={CATEGORIAS_META[catKey].icon}
                           onPress={() => setEditCategoria(catKey)}
+                          style={
+                            isSelected
+                              ? {
+                                  backgroundColor:
+                                    theme.colors.primaryContainer,
+                                }
+                              : undefined
+                          }
+                          textStyle={{
+                            color: isSelected
+                              ? theme.colors.onPrimaryContainer
+                              : theme.colors.onSurfaceVariant,
+                            fontSize: 11.5,
+                          }}
                         >
-                          <Ionicons
-                            name={CATEGORIAS_META[catKey].icon as any}
-                            size={14}
-                            color={
-                              isSelected
-                                ? colors.primary
-                                : colors.textSecondary
-                            }
-                          />
-                          <Text
-                            style={[
-                              styles.editOptionChipText,
-                              isSelected && styles.editOptionChipTextActive,
-                            ]}
-                          >
-                            {CATEGORIAS_META[catKey].label}
-                          </Text>
-                        </TouchableOpacity>
+                          {CATEGORIAS_META[catKey].label}
+                        </Chip>
                       );
                     })}
-                  </View>
+                  </Surface>
 
-                  <Text style={styles.editSectionLabel}>
+                  <Text
+                    variant="labelLarge"
+                    style={[
+                      styles.editSectionLabel,
+                      { color: theme.colors.onSurface },
+                    ]}
+                  >
                     Nível de Criticidade
                   </Text>
-                  <View style={styles.editRowInline}>
+                  <Surface style={styles.editRowInline} elevation={0}>
                     {(
                       [
                         'CRITICA',
@@ -711,38 +946,45 @@ export const MyOcorrenciasScreen: React.FC<Props> = ({ navigation }) => {
                       ] as CriticidadeNivel[]
                     ).map((nivel) => {
                       const isSelected = editCriticidade === nivel;
-                      const cor = colors.criticidade[nivel];
+                      const palette = getCriticidadeColors(theme, nivel);
                       return (
-                        <TouchableOpacity
+                        <Chip
                           key={nivel}
+                          selected={isSelected}
+                          mode={isSelected ? 'flat' : 'outlined'}
+                          onPress={() => setEditCriticidade(nivel)}
                           style={[
                             styles.editSmallChip,
                             isSelected && {
-                              borderColor: cor,
-                              backgroundColor: `${cor}22`,
+                              backgroundColor: palette.container,
                             },
                           ]}
-                          onPress={() => setEditCriticidade(nivel)}
+                          textStyle={{
+                            color: isSelected
+                              ? palette.onContainer
+                              : theme.colors.onSurfaceVariant,
+                            fontWeight: isSelected ? '700' : '500',
+                            fontSize: 11,
+                          }}
                         >
-                          <Text
-                            style={[
-                              styles.editSmallChipText,
-                              isSelected && { color: cor, fontWeight: '800' },
-                            ]}
-                          >
-                            {CRITICIDADE_META[nivel].label}
-                          </Text>
-                        </TouchableOpacity>
+                          {CRITICIDADE_META[nivel].label}
+                        </Chip>
                       );
                     })}
-                  </View>
+                  </Surface>
 
                   {isGestor && (
                     <>
-                      <Text style={styles.editSectionLabel}>
+                      <Text
+                        variant="labelLarge"
+                        style={[
+                          styles.editSectionLabel,
+                          { color: theme.colors.onSurface },
+                        ]}
+                      >
                         Status da Ordem de Serviço (Exclusivo Gestor Público)
                       </Text>
-                      <View style={styles.editRowInline}>
+                      <Surface style={styles.editRowInline} elevation={0}>
                         {(
                           [
                             'ABERTO',
@@ -752,34 +994,32 @@ export const MyOcorrenciasScreen: React.FC<Props> = ({ navigation }) => {
                           ] as StatusOcorrencia[]
                         ).map((st) => {
                           const isSelected = editStatus === st;
-                          const cor = colors.status[st];
+                          const palette = getStatusColors(theme, st);
                           return (
-                            <TouchableOpacity
+                            <Chip
                               key={st}
+                              selected={isSelected}
+                              mode={isSelected ? 'flat' : 'outlined'}
+                              onPress={() => setEditStatus(st)}
                               style={[
                                 styles.editSmallChip,
                                 isSelected && {
-                                  borderColor: cor,
-                                  backgroundColor: `${cor}22`,
+                                  backgroundColor: palette.container,
                                 },
                               ]}
-                              onPress={() => setEditStatus(st)}
+                              textStyle={{
+                                color: isSelected
+                                  ? palette.onContainer
+                                  : theme.colors.onSurfaceVariant,
+                                fontWeight: isSelected ? '700' : '500',
+                                fontSize: 11,
+                              }}
                             >
-                              <Text
-                                style={[
-                                  styles.editSmallChipText,
-                                  isSelected && {
-                                    color: cor,
-                                    fontWeight: '800',
-                                  },
-                                ]}
-                              >
-                                {STATUS_META[st].label}
-                              </Text>
-                            </TouchableOpacity>
+                              {STATUS_META[st].label}
+                            </Chip>
                           );
                         })}
-                      </View>
+                      </Surface>
                     </>
                   )}
 
@@ -812,7 +1052,7 @@ export const MyOcorrenciasScreen: React.FC<Props> = ({ navigation }) => {
                     onChangeText={setEditEndereco}
                   />
 
-                  <View style={styles.modalActions}>
+                  <Surface style={styles.modalActions} elevation={0}>
                     <PrimaryButton
                       title="Salvar Alterações"
                       icon="checkmark-circle-outline"
@@ -827,10 +1067,10 @@ export const MyOcorrenciasScreen: React.FC<Props> = ({ navigation }) => {
                       onPress={() => setEditItem(null)}
                       style={{ marginTop: spacing.sm }}
                     />
-                  </View>
+                  </Surface>
                 </ScrollView>
               )}
-            </View>
+            </Surface>
           </KeyboardAvoidingView>
         </Modal>
 
@@ -840,226 +1080,137 @@ export const MyOcorrenciasScreen: React.FC<Props> = ({ navigation }) => {
           animationType="fade"
           onRequestClose={() => setConfirmDeleteItem(null)}
         >
-          <View style={styles.modalOverlay}>
-            <View style={styles.confirmCard}>
-              <View style={styles.dangerCircle}>
-                <Ionicons
-                  name="trash-outline"
-                  size={28}
-                  color={colors.danger}
+          <Surface
+            elevation={0}
+            style={[
+              styles.modalOverlayCenter,
+              { backgroundColor: theme.colors.backdrop },
+            ]}
+          >
+            <Card
+              mode="elevated"
+              elevation={4}
+              style={[
+                styles.confirmCard,
+                { backgroundColor: theme.colors.surface },
+              ]}
+            >
+              <Card.Content style={styles.confirmCardContent}>
+                <Avatar.Icon
+                  size={56}
+                  icon="trash-outline"
+                  color={theme.colors.onErrorContainer}
+                  style={{
+                    backgroundColor: theme.colors.errorContainer,
+                    marginBottom: spacing.md,
+                  }}
                 />
-              </View>
-              <Text style={styles.confirmTitle}>
-                Cancelar Ordem de Serviço?
-              </Text>
-              <Text style={styles.confirmSubtitle}>
-                Tem certeza que deseja cancelar e remover o chamado{' '}
-                <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>
-                  "{confirmDeleteItem?.titulo}"
+                <Text
+                  variant="titleLarge"
+                  style={{
+                    color: theme.colors.onSurface,
+                    fontWeight: '700',
+                    textAlign: 'center',
+                  }}
+                >
+                  Cancelar Ordem de Serviço?
                 </Text>
-                ? Esta ação não poderá ser desfeita.
-              </Text>
+                <Text
+                  variant="bodyMedium"
+                  style={{
+                    color: theme.colors.onSurfaceVariant,
+                    textAlign: 'center',
+                    marginTop: spacing.sm,
+                    marginBottom: spacing.xl,
+                  }}
+                >
+                  Tem certeza que deseja cancelar e remover o chamado{' '}
+                  <Text
+                    variant="bodyMedium"
+                    style={{ color: theme.colors.onSurface, fontWeight: '700' }}
+                  >
+                    "{confirmDeleteItem?.titulo}"
+                  </Text>
+                  ? Esta ação não poderá ser desfeita.
+                </Text>
 
-              <View style={styles.confirmButtonsRow}>
-                <PrimaryButton
-                  title="Voltar"
-                  variant="outline"
-                  onPress={() => setConfirmDeleteItem(null)}
-                  style={{ flex: 1 }}
-                />
-                <PrimaryButton
-                  title="Confirmar Exclusão"
-                  variant="danger"
-                  loading={deleting}
-                  onPress={handleConfirmDelete}
-                  style={{ flex: 1 }}
-                />
-              </View>
-            </View>
-          </View>
+                <Surface style={styles.confirmButtonsRow} elevation={0}>
+                  <PrimaryButton
+                    title="Voltar"
+                    variant="outline"
+                    onPress={() => setConfirmDeleteItem(null)}
+                    style={{ flex: 1 }}
+                  />
+                  <PrimaryButton
+                    title="Confirmar Exclusão"
+                    variant="danger"
+                    loading={deleting}
+                    onPress={handleConfirmDelete}
+                    style={{ flex: 1 }}
+                  />
+                </Surface>
+              </Card.Content>
+            </Card>
+          </Surface>
         </Modal>
-      </View>
+      </Surface>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
+  screen: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   container: {
     flex: 1,
     paddingHorizontal: spacing.lg,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.md,
-  },
-  title: {
-    ...typography.h1,
-  },
-  subtitle: {
-    ...typography.body,
-    marginTop: 2,
-  },
-  headerRightActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs + 2,
-  },
-  countBadge: {
-    minWidth: 38,
-    height: 38,
-    borderRadius: radius.full,
-    backgroundColor: colors.primaryMuted,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
-  },
-  logoutHeaderBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: radius.full,
-    backgroundColor: colors.dangerMuted,
-    borderWidth: 1,
-    borderColor: colors.danger,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  countText: {
-    color: colors.primary,
-    fontSize: 15,
-    fontWeight: '800',
+    paddingTop: spacing.md,
+    backgroundColor: 'transparent',
   },
   gestorSwitchRow: {
-    flexDirection: 'row',
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    padding: 4,
-    borderWidth: 1,
-    borderColor: colors.surfaceBorder,
     marginBottom: spacing.sm + 2,
   },
-  gestorSwitchBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.sm,
-  },
-  gestorSwitchBtnActive: {
-    backgroundColor: colors.accent,
-  },
-  gestorSwitchText: {
-    color: colors.textSecondary,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  gestorSwitchTextActive: {
-    color: colors.textInverse,
-  },
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.surfaceBorder,
-    paddingHorizontal: spacing.md,
-    height: 46,
-    marginBottom: spacing.md,
-    gap: spacing.sm,
-  },
   searchInput: {
-    flex: 1,
-    color: colors.textPrimary,
-    fontSize: 14,
+    marginBottom: spacing.md,
   },
-  errorBanner: {
+  feedbackBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.dangerMuted,
-    borderWidth: 1,
-    borderColor: '#EF4444',
     borderRadius: radius.md,
     padding: spacing.md,
     marginBottom: spacing.md,
   },
-  errorBannerText: {
+  feedbackText: {
     flex: 1,
-    color: '#EF4444',
-    fontSize: 13,
     fontWeight: '600',
-  },
-  successBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.primaryMuted,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-  },
-  successBannerText: {
-    flex: 1,
-    color: colors.primary,
-    fontSize: 13,
-    fontWeight: '700',
   },
   listContent: {
     paddingBottom: spacing.xxxl,
   },
-  emptyBox: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
+  emptyCard: {
     borderRadius: radius.xl,
-    padding: spacing.xxl,
     marginTop: spacing.xl,
-    borderWidth: 1,
-    borderColor: colors.surfaceBorder,
   },
-  emptyIconCircle: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    backgroundColor: colors.primaryMuted,
+  emptyCardContent: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.md,
-  },
-  emptyTitle: {
-    ...typography.h3,
-    textAlign: 'center',
-  },
-  emptySubtitle: {
-    ...typography.body,
-    textAlign: 'center',
-    marginTop: spacing.xs,
+    padding: spacing.xl,
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: colors.overlay,
     justifyContent: 'flex-end',
   },
+  modalOverlayCenter: {
+    flex: 1,
+    justifyContent: 'center',
+  },
   modalCard: {
-    backgroundColor: colors.surface,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
     padding: spacing.xl,
     maxHeight: '90%',
-    borderWidth: 1,
-    borderColor: colors.surfaceBorder,
   },
   modalHeader: {
     flexDirection: 'row',
@@ -1067,24 +1218,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.md,
     marginBottom: spacing.md,
-  },
-  modalProtocol: {
-    color: colors.primary,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-  },
-  modalTitle: {
-    ...typography.h2,
-    marginTop: 2,
-  },
-  closeBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.surfaceElevated,
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: 'transparent',
   },
   modalImage: {
     width: '100%',
@@ -1096,71 +1230,32 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.sm,
     marginBottom: spacing.md,
+    backgroundColor: 'transparent',
   },
   modalMetaItem: {
     flex: 1,
-    backgroundColor: colors.backgroundSecondary,
     borderRadius: radius.md,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.surfaceBorder,
   },
-  metaLabel: {
-    color: colors.textMuted,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-  },
-  metaValue: {
-    fontSize: 13,
-    fontWeight: '800',
-    marginTop: 4,
+  metaCardContent: {
+    paddingVertical: spacing.sm + 2,
+    paddingHorizontal: spacing.md,
   },
   detailBlock: {
     marginBottom: spacing.md,
-  },
-  detailSectionTitle: {
-    color: colors.textPrimary,
-    fontSize: 13,
-    fontWeight: '700',
-    marginBottom: 4,
-  },
-  detailText: {
-    color: colors.textSecondary,
-    fontSize: 13.5,
-    lineHeight: 19,
-  },
-  coordsMono: {
-    ...typography.mono,
-    marginTop: 4,
+    backgroundColor: 'transparent',
   },
   aiDetailCard: {
-    backgroundColor: colors.primaryMuted,
     borderRadius: radius.md,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
   },
   aiHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     marginBottom: 6,
-  },
-  aiDetailTitle: {
-    color: colors.primary,
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  aiDetailBody: {
-    color: colors.textPrimary,
-    fontSize: 13,
-    lineHeight: 19,
+    backgroundColor: 'transparent',
   },
   editSectionLabel: {
-    color: colors.textPrimary,
-    fontSize: 13,
     fontWeight: '700',
     marginBottom: spacing.xs + 2,
   },
@@ -1169,88 +1264,34 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing.xs + 2,
     marginBottom: spacing.md,
-  },
-  editOptionChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: 7,
-    borderRadius: radius.md,
-    backgroundColor: colors.backgroundSecondary,
-    borderWidth: 1,
-    borderColor: colors.surfaceBorder,
-  },
-  editOptionChipActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primaryMuted,
-  },
-  editOptionChipText: {
-    color: colors.textSecondary,
-    fontSize: 11.5,
-    fontWeight: '600',
-  },
-  editOptionChipTextActive: {
-    color: colors.primary,
-    fontWeight: '700',
+    backgroundColor: 'transparent',
   },
   editRowInline: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.xs + 2,
     marginBottom: spacing.md,
+    backgroundColor: 'transparent',
   },
   editSmallChip: {
-    flex: 1,
-    minWidth: '22%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 6,
-    borderRadius: radius.sm,
-    backgroundColor: colors.backgroundSecondary,
-    borderWidth: 1,
-    borderColor: colors.surfaceBorder,
-  },
-  editSmallChipText: {
-    color: colors.textSecondary,
-    fontSize: 11,
-    fontWeight: '600',
+    flexGrow: 1,
   },
   modalActions: {
     marginTop: spacing.xs,
+    backgroundColor: 'transparent',
   },
   confirmCard: {
-    backgroundColor: colors.surface,
     margin: spacing.xl,
     borderRadius: radius.xl,
-    padding: spacing.xl,
+  },
+  confirmCardContent: {
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.surfaceBorder,
-  },
-  dangerCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: colors.dangerMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.md,
-  },
-  confirmTitle: {
-    ...typography.h2,
-    textAlign: 'center',
-  },
-  confirmSubtitle: {
-    ...typography.body,
-    textAlign: 'center',
-    marginTop: spacing.sm,
-    marginBottom: spacing.xl,
+    padding: spacing.lg,
   },
   confirmButtonsRow: {
     flexDirection: 'row',
     gap: spacing.sm,
     width: '100%',
+    backgroundColor: 'transparent',
   },
 });

@@ -1,20 +1,15 @@
 import React, { useState } from 'react';
-import {
-  StyleSheet,
-  Text,
-  TextInput,
-  TextInputProps,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { StyleProp, StyleSheet, TextInputProps, TextStyle } from 'react-native';
+import { HelperText, Surface, TextInput, useTheme } from 'react-native-paper';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, spacing } from '../styles/theme';
+import { spacing } from '../styles/theme';
 
-interface CustomInputProps extends TextInputProps {
+interface CustomInputProps extends Omit<TextInputProps, 'style' | 'selectionColor' | 'cursorColor'> {
   label: string;
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: keyof typeof Ionicons.glyphMap | string;
   error?: string;
   isPassword?: boolean;
+  style?: StyleProp<TextStyle>;
 }
 
 export const CustomInput: React.FC<CustomInputProps> = ({
@@ -23,137 +18,76 @@ export const CustomInput: React.FC<CustomInputProps> = ({
   error,
   isPassword = false,
   editable = true,
+  multiline = false,
+  numberOfLines,
   style,
   ...rest
 }) => {
-  const [isFocused, setIsFocused] = useState(false);
+  const theme = useTheme();
   const [hidePassword, setHidePassword] = useState(isPassword);
 
   return (
-    <View style={styles.wrapper}>
-      <Text style={styles.label}>{label}</Text>
-      <View
+    <Surface style={styles.wrapper} elevation={0}>
+      <TextInput
+        mode="outlined"
+        label={label}
+        error={!!error}
+        disabled={!editable}
+        editable={editable}
+        secureTextEntry={isPassword ? hidePassword : false}
+        multiline={multiline}
+        numberOfLines={numberOfLines}
+        textColor={theme.colors.onSurface}
+        outlineColor={theme.colors.outline}
+        activeOutlineColor={theme.colors.primary}
         style={[
-          styles.inputContainer,
-          isFocused && styles.inputFocused,
-          !!error && styles.inputError,
-          !editable && styles.inputDisabled,
-          rest.multiline && styles.multilineContainer,
+          { backgroundColor: theme.colors.surface },
+          multiline && styles.multilineInput,
+          style,
         ]}
-      >
-        {icon && (
-          <Ionicons
-            name={icon}
-            size={19}
-            color={
-              error
-                ? colors.danger
-                : isFocused
-                ? colors.primary
-                : colors.textSecondary
-            }
-            style={[styles.leftIcon, rest.multiline && { marginTop: 4 }]}
-          />
-        )}
-
-        <TextInput
-          style={[
-            styles.input,
-            rest.multiline && styles.multilineInput,
-            style,
-          ]}
-          placeholderTextColor="#A1A1AA"
-          secureTextEntry={hidePassword}
-          editable={editable}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
-          selectionColor={colors.primary}
-          {...rest}
-        />
-
-        {isPassword && (
-          <TouchableOpacity
-            disabled={!editable}
-            onPress={() => setHidePassword((prev) => !prev)}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          >
-            <Ionicons
-              name={hidePassword ? 'eye-off-outline' : 'eye-outline'}
-              size={20}
-              color={colors.textSecondary}
+        left={
+          icon ? (
+            <TextInput.Icon
+              icon={icon}
+              color={
+                error
+                  ? theme.colors.error
+                  : theme.colors.onSurfaceVariant
+              }
             />
-          </TouchableOpacity>
-        )}
-      </View>
+          ) : undefined
+        }
+        right={
+          isPassword ? (
+            <TextInput.Icon
+              icon={hidePassword ? 'eye-off-outline' : 'eye-outline'}
+              disabled={!editable}
+              onPress={() => setHidePassword((prev) => !prev)}
+            />
+          ) : undefined
+        }
+        {...rest}
+      />
 
       {!!error && (
-        <View style={styles.errorRow}>
-          <Ionicons name="alert-circle-outline" size={14} color={colors.danger} />
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
+        <HelperText type="error" visible={!!error} style={styles.helperText}>
+          {error}
+        </HelperText>
       )}
-    </View>
+    </Surface>
   );
 };
 
 const styles = StyleSheet.create({
   wrapper: {
-    marginBottom: spacing.lg,
-  },
-  label: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '600',
-    marginBottom: spacing.xs + 2,
-    letterSpacing: 0.2,
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#1E1E1E',
-    borderWidth: 1,
-    borderColor: '#333333',
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    minHeight: 50,
-  },
-  multilineContainer: {
-    alignItems: 'flex-start',
-    paddingVertical: spacing.sm + 2,
-    minHeight: 104,
-  },
-  inputFocused: {
-    borderColor: '#00E676',
-    backgroundColor: colors.surfaceElevated,
-  },
-  inputError: {
-    borderColor: '#EF4444',
-  },
-  inputDisabled: {
-    opacity: 0.65,
-  },
-  leftIcon: {
-    marginRight: spacing.sm + 2,
-  },
-  input: {
-    flex: 1,
-    color: '#FFFFFF',
-    fontSize: 15,
-    paddingVertical: spacing.sm,
+    marginBottom: spacing.md,
+    backgroundColor: 'transparent',
   },
   multilineInput: {
+    minHeight: 100,
     textAlignVertical: 'top',
-    minHeight: 84,
   },
-  errorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: spacing.xs,
-    gap: 4,
-  },
-  errorText: {
-    color: '#EF4444',
-    fontSize: 12,
-    fontWeight: '500',
+  helperText: {
+    paddingHorizontal: spacing.xs,
   },
 });

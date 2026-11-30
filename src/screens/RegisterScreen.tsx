@@ -5,18 +5,29 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
+import {
+  Appbar,
+  Button,
+  Card,
+  IconButton,
+  SegmentedButtons,
+  Surface,
+  Text,
+  useTheme,
+} from 'react-native-paper';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { FixItLogo } from '../components/FixItLogo';
 import { CustomInput } from '../components/CustomInput';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { useAuth } from '../context/AuthContext';
-import { colors, radius, spacing, typography } from '../styles/theme';
+import { useAppTheme } from '../context/ThemeContext';
+import { radius, spacing } from '../styles/theme';
 import { AuthStackParamList, PerfilUsuario } from '../types';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Register'>;
@@ -24,6 +35,9 @@ type Props = NativeStackScreenProps<AuthStackParamList, 'Register'>;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const { isDarkMode, toggleTheme } = useAppTheme();
   const { signUp } = useAuth();
 
   const [nome, setNome] = useState('');
@@ -113,195 +127,233 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView
+      edges={['top', 'left', 'right', 'bottom']}
+      style={[styles.screen, { backgroundColor: theme.colors.background }]}
+    >
+      <Appbar.Header
+        mode="small"
+        statusBarHeight={0}
+        style={{ backgroundColor: theme.colors.background }}
+      >
+        <Appbar.BackAction
+          disabled={loading}
+          onPress={() => navigation.goBack()}
+        />
+        <Appbar.Content title="Criar Conta" />
+        <IconButton
+          icon={isDarkMode ? 'sunny-outline' : 'moon-outline'}
+          iconColor={theme.colors.primary}
+          onPress={toggleTheme}
+          accessibilityLabel="Alternar tema claro ou escuro"
+        />
+      </Appbar.Header>
+
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}
       >
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.xl },
+          ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.topBar}>
-            <TouchableOpacity
-              style={styles.backBtn}
-              disabled={loading}
-              onPress={() => navigation.goBack()}
-            >
-              <Ionicons
-                name="arrow-back-outline"
-                size={20}
-                color={colors.textPrimary}
+          <Surface style={styles.titleBlock} elevation={0}>
+            <Surface style={styles.titleRow} elevation={0}>
+              <Surface style={{ flex: 1, backgroundColor: 'transparent' }} elevation={0}>
+                <Text
+                  variant="headlineSmall"
+                  style={{ color: theme.colors.onBackground, fontWeight: '700' }}
+                >
+                  Cadastro de Munícipe
+                </Text>
+                <Text
+                  variant="bodyMedium"
+                  style={{
+                    color: theme.colors.onSurfaceVariant,
+                    marginTop: spacing.xs,
+                  }}
+                >
+                  Crie sua conta gratuita para registrar chamados geolocalizados e
+                  acompanhar a resolução pela prefeitura.
+                </Text>
+              </Surface>
+              <FixItLogo size="sm" showTagline={false} />
+            </Surface>
+          </Surface>
+
+          <Card
+            mode="elevated"
+            elevation={1}
+            style={[styles.formCard, { backgroundColor: theme.colors.surface }]}
+          >
+            <Card.Content>
+              {!!errorMessage && (
+                <Surface
+                  elevation={0}
+                  style={[
+                    styles.feedbackBanner,
+                    { backgroundColor: theme.colors.errorContainer },
+                  ]}
+                >
+                  <Ionicons
+                    name="alert-circle-outline"
+                    size={18}
+                    color={theme.colors.onErrorContainer}
+                  />
+                  <Text
+                    variant="bodySmall"
+                    style={[
+                      styles.feedbackText,
+                      { color: theme.colors.onErrorContainer },
+                    ]}
+                  >
+                    {errorMessage}
+                  </Text>
+                </Surface>
+              )}
+
+              {!!successMessage && (
+                <Surface
+                  elevation={0}
+                  style={[
+                    styles.feedbackBanner,
+                    { backgroundColor: theme.colors.primaryContainer },
+                  ]}
+                >
+                  <Ionicons
+                    name="checkmark-circle-outline"
+                    size={18}
+                    color={theme.colors.onPrimaryContainer}
+                  />
+                  <Text
+                    variant="bodySmall"
+                    style={[
+                      styles.feedbackText,
+                      { color: theme.colors.onPrimaryContainer },
+                    ]}
+                  >
+                    {successMessage}
+                  </Text>
+                </Surface>
+              )}
+
+              <CustomInput
+                label="Nome Completo"
+                placeholder="Ex.: Gabriel Sbrana Campos"
+                icon="person-outline"
+                editable={!loading}
+                value={nome}
+                onChangeText={(text) => {
+                  setNome(text);
+                  if (nomeError) setNomeError('');
+                }}
+                error={nomeError}
               />
-            </TouchableOpacity>
-            <FixItLogo size="sm" showTagline={false} />
-          </View>
 
-          <View style={styles.titleBlock}>
-            <Text style={styles.title}>Cadastro de Munícipe</Text>
-            <Text style={styles.subtitle}>
-              Crie sua conta gratuita para registrar chamados geolocalizados e
-              acompanhar a resolução pela prefeitura.
+              <CustomInput
+                label="E-mail"
+                placeholder="seu.email@fixit.com"
+                icon="mail-outline"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                editable={!loading}
+                value={email}
+                onChangeText={(text) => {
+                  setEmail(text);
+                  if (emailError) setEmailError('');
+                  if (errorMessage) setErrorMessage('');
+                }}
+                error={emailError}
+              />
+
+              <Text
+                variant="labelLarge"
+                style={[
+                  styles.sectionLabel,
+                  { color: theme.colors.onSurface },
+                ]}
+              >
+                Perfil de Acesso (RBAC)
+              </Text>
+              <SegmentedButtons
+                value={perfil}
+                onValueChange={(val) => setPerfil(val as PerfilUsuario)}
+                style={styles.segmentedRole}
+                buttons={[
+                  {
+                    value: 'ROLE_CIDADAO',
+                    label: 'Cidadão (Padrão)',
+                    icon: 'people-outline',
+                    disabled: loading,
+                  },
+                  {
+                    value: 'ROLE_GESTOR',
+                    label: 'Gestor Público',
+                    icon: 'construct-outline',
+                    disabled: loading,
+                  },
+                ]}
+              />
+
+              <CustomInput
+                label="Senha"
+                placeholder="Mínimo de 6 caracteres"
+                icon="lock-closed-outline"
+                isPassword
+                editable={!loading}
+                value={senha}
+                onChangeText={(text) => {
+                  setSenha(text);
+                  if (senhaError) setSenhaError('');
+                }}
+                error={senhaError}
+              />
+
+              <CustomInput
+                label="Confirmar Senha"
+                placeholder="Repita a senha escolhida"
+                icon="shield-checkmark-outline"
+                isPassword
+                editable={!loading}
+                value={confirmarSenha}
+                onChangeText={(text) => {
+                  setConfirmarSenha(text);
+                  if (confirmarSenhaError) setConfirmarSenhaError('');
+                }}
+                error={confirmarSenhaError}
+              />
+
+              <PrimaryButton
+                title="Criar Conta"
+                icon="checkmark-circle-outline"
+                loading={loading}
+                disabled={loading}
+                onPress={handleRegister}
+              />
+            </Card.Content>
+          </Card>
+
+          <Surface style={styles.footerRow} elevation={0}>
+            <Text
+              variant="bodyMedium"
+              style={{ color: theme.colors.onSurfaceVariant }}
+            >
+              Já possui cadastro no Fix-It?
             </Text>
-          </View>
-
-          <View style={styles.formCard}>
-            {!!errorMessage && (
-              <View style={styles.errorBanner}>
-                <Ionicons
-                  name="alert-circle-outline"
-                  size={18}
-                  color={colors.danger}
-                />
-                <Text style={styles.errorBannerText}>{errorMessage}</Text>
-              </View>
-            )}
-
-            {!!successMessage && (
-              <View style={styles.successBanner}>
-                <Ionicons
-                  name="checkmark-circle-outline"
-                  size={18}
-                  color={colors.primary}
-                />
-                <Text style={styles.successBannerText}>{successMessage}</Text>
-              </View>
-            )}
-
-            <CustomInput
-              label="Nome Completo"
-              placeholder="Ex.: Gabriel Sbrana Campos"
-              icon="person-outline"
-              editable={!loading}
-              value={nome}
-              onChangeText={(text) => {
-                setNome(text);
-                if (nomeError) setNomeError('');
-              }}
-              error={nomeError}
-            />
-
-            <CustomInput
-              label="E-mail"
-              placeholder="seu.email@fixit.com"
-              icon="mail-outline"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              editable={!loading}
-              value={email}
-              onChangeText={(text) => {
-                setEmail(text);
-                if (emailError) setEmailError('');
-                if (errorMessage) setErrorMessage('');
-              }}
-              error={emailError}
-            />
-
-            <Text style={styles.sectionLabel}>Perfil de Acesso (RBAC)</Text>
-            <View style={styles.roleRow}>
-              <TouchableOpacity
-                disabled={loading}
-                style={[
-                  styles.roleOption,
-                  perfil === 'ROLE_CIDADAO' && styles.roleOptionActive,
-                ]}
-                onPress={() => setPerfil('ROLE_CIDADAO')}
-              >
-                <Ionicons
-                  name="people-outline"
-                  size={16}
-                  color={
-                    perfil === 'ROLE_CIDADAO'
-                      ? colors.primary
-                      : colors.textSecondary
-                  }
-                />
-                <Text
-                  style={[
-                    styles.roleText,
-                    perfil === 'ROLE_CIDADAO' && styles.roleTextActive,
-                  ]}
-                >
-                  Cidadão (Padrão)
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                disabled={loading}
-                style={[
-                  styles.roleOption,
-                  perfil === 'ROLE_GESTOR' && styles.roleOptionActive,
-                ]}
-                onPress={() => setPerfil('ROLE_GESTOR')}
-              >
-                <Ionicons
-                  name="construct-outline"
-                  size={16}
-                  color={
-                    perfil === 'ROLE_GESTOR'
-                      ? colors.primary
-                      : colors.textSecondary
-                  }
-                />
-                <Text
-                  style={[
-                    styles.roleText,
-                    perfil === 'ROLE_GESTOR' && styles.roleTextActive,
-                  ]}
-                >
-                  Gestor Público
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            <CustomInput
-              label="Senha"
-              placeholder="Mínimo de 6 caracteres"
-              icon="lock-closed-outline"
-              isPassword
-              editable={!loading}
-              value={senha}
-              onChangeText={(text) => {
-                setSenha(text);
-                if (senhaError) setSenhaError('');
-              }}
-              error={senhaError}
-            />
-
-            <CustomInput
-              label="Confirmar Senha"
-              placeholder="Repita a senha escolhida"
-              icon="shield-checkmark-outline"
-              isPassword
-              editable={!loading}
-              value={confirmarSenha}
-              onChangeText={(text) => {
-                setConfirmarSenha(text);
-                if (confirmarSenhaError) setConfirmarSenhaError('');
-              }}
-              error={confirmarSenhaError}
-            />
-
-            <PrimaryButton
-              title="Criar Conta"
-              icon="checkmark-circle-outline"
-              loading={loading}
-              disabled={loading}
-              onPress={handleRegister}
-            />
-          </View>
-
-          <View style={styles.footerRow}>
-            <Text style={styles.footerText}>Já possui cadastro no Fix-It?</Text>
-            <TouchableOpacity
+            <Button
+              mode="text"
+              compact
               disabled={loading}
               onPress={() => navigation.navigate('Login')}
             >
-              <Text style={styles.footerLink}>Fazer Login</Text>
-            </TouchableOpacity>
-          </View>
+              Fazer Login
+            </Button>
+          </Surface>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -309,9 +361,8 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
+  screen: {
     flex: 1,
-    backgroundColor: '#0A0A0A',
   },
   flex: {
     flex: 1,
@@ -319,126 +370,46 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.lg,
-  },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.lg,
-  },
-  backBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: radius.md,
-    backgroundColor: '#1E1E1E',
-    borderWidth: 1,
-    borderColor: '#333333',
-    alignItems: 'center',
-    justifyContent: 'center',
+    paddingBottom: spacing.xxl,
   },
   titleBlock: {
     marginBottom: spacing.lg,
+    backgroundColor: 'transparent',
   },
-  title: {
-    ...typography.h1,
-  },
-  subtitle: {
-    ...typography.body,
-    marginTop: spacing.xs,
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: 'transparent',
   },
   formCard: {
-    backgroundColor: '#121212',
-    borderRadius: radius.xl,
-    padding: spacing.xl,
-    borderWidth: 1,
-    borderColor: '#333333',
+    borderRadius: radius.lg,
   },
-  errorBanner: {
+  feedbackBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.dangerMuted,
-    borderWidth: 1,
-    borderColor: '#EF4444',
     borderRadius: radius.md,
     padding: spacing.md,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
   },
-  errorBannerText: {
+  feedbackText: {
     flex: 1,
-    color: '#EF4444',
-    fontSize: 13,
     fontWeight: '600',
-  },
-  successBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.primaryMuted,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    marginBottom: spacing.lg,
-  },
-  successBannerText: {
-    flex: 1,
-    color: colors.primary,
-    fontSize: 13,
-    fontWeight: '700',
   },
   sectionLabel: {
-    color: colors.textPrimary,
-    fontSize: 13,
-    fontWeight: '600',
     marginBottom: spacing.sm,
-  },
-  roleRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginBottom: spacing.lg,
-  },
-  roleOption: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: spacing.sm + 4,
-    borderRadius: radius.md,
-    backgroundColor: '#1E1E1E',
-    borderWidth: 1,
-    borderColor: '#333333',
-  },
-  roleOptionActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primaryMuted,
-  },
-  roleText: {
-    color: colors.textSecondary,
-    fontSize: 13,
     fontWeight: '600',
   },
-  roleTextActive: {
-    color: colors.primary,
-    fontWeight: '700',
+  segmentedRole: {
+    marginBottom: spacing.lg,
   },
   footerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    marginTop: spacing.xl,
+    marginTop: spacing.lg,
     marginBottom: spacing.lg,
-  },
-  footerText: {
-    color: '#A1A1AA',
-    fontSize: 14,
-  },
-  footerLink: {
-    color: '#00E676',
-    fontSize: 14,
-    fontWeight: '700',
+    backgroundColor: 'transparent',
   },
 });

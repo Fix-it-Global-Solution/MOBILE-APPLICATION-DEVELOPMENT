@@ -40,7 +40,7 @@ const OcorrenciaContext = createContext<OcorrenciaContextData>(
 export const OcorrenciaProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const { user } = useAuth();
+  const { user, isGuest, guestData } = useAuth();
   const [ocorrencias, setOcorrencias] = useState<Ocorrencia[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -85,13 +85,27 @@ export const OcorrenciaProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const criarOcorrencia = useCallback(
     async (dados: Omit<OcorrenciaRequestDTO, 'usuarioId'>) => {
-      const usuarioId = user?.id ?? 1;
-      const autorNome = user?.nome ?? 'Munícipe Fix-It';
+      const solicitanteNome =
+        dados.solicitanteNome ||
+        (isGuest && guestData ? guestData.nomeCompleto : undefined);
+      const solicitanteTelefone =
+        dados.solicitanteTelefone ||
+        (isGuest && guestData ? guestData.telefone : undefined);
+
+      const usuarioId = user?.id ?? 0;
+      const autorNome = solicitanteNome
+        ? solicitanteTelefone
+          ? `${solicitanteNome} • ${solicitanteTelefone}`
+          : solicitanteNome
+        : user?.nome ?? 'Munícipe Fix-It';
 
       const nova = await ocorrenciaService.criarOcorrencia(
         {
           ...dados,
           usuarioId,
+          solicitanteNome,
+          solicitanteTelefone,
+          isGuest: dados.isGuest ?? isGuest,
         },
         autorNome
       );
@@ -99,7 +113,7 @@ export const OcorrenciaProvider: React.FC<{ children: React.ReactNode }> = ({
       setOcorrencias((prev) => [nova, ...prev]);
       return nova;
     },
-    [user]
+    [user, isGuest, guestData]
   );
 
   const atualizarOcorrencia = useCallback(

@@ -40,6 +40,12 @@ export const CATEGORIAS_META: Record<
     secretaria: 'Secretaria do Verde e do Meio Ambiente (SVMA)',
     defaultCriticidade: 'MEDIA',
   },
+  OUTROS: {
+    label: 'Outros (Especificar)',
+    icon: 'dots-horizontal',
+    secretaria: 'Central de Atendimento SP156 - Triagem Geral Municipal',
+    defaultCriticidade: 'MEDIA',
+  },
 };
 
 export const CRITICIDADE_META: Record<

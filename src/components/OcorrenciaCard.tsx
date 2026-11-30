@@ -1,18 +1,27 @@
 import React from 'react';
+import { Image, StyleSheet } from 'react-native';
 import {
-  Image,
-  StyleSheet,
+  Avatar,
+  Button,
+  Card,
+  Chip,
+  Divider,
+  Surface,
   Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+  useTheme,
+} from 'react-native-paper';
 import { Ionicons } from '@expo/vector-icons';
 import {
   CATEGORIAS_META,
   CRITICIDADE_META,
   STATUS_META,
 } from '../services/mockData';
-import { colors, radius, spacing } from '../styles/theme';
+import {
+  getCriticidadeColors,
+  getStatusColors,
+  radius,
+  spacing,
+} from '../styles/theme';
 import { Ocorrencia } from '../types';
 
 interface OcorrenciaCardProps {
@@ -30,8 +39,9 @@ export const OcorrenciaCard: React.FC<OcorrenciaCardProps> = ({
   onDelete,
   showActions = false,
 }) => {
-  const criticidadeColor = colors.criticidade[ocorrencia.criticidade];
-  const statusColor = colors.status[ocorrencia.status];
+  const theme = useTheme();
+  const criticidadePalette = getCriticidadeColors(theme, ocorrencia.criticidade);
+  const statusPalette = getStatusColors(theme, ocorrencia.status);
   const categoriaMeta = CATEGORIAS_META[ocorrencia.categoria];
   const statusMeta = STATUS_META[ocorrencia.status];
   const criticidadeMeta = CRITICIDADE_META[ocorrencia.criticidade];
@@ -47,241 +57,246 @@ export const OcorrenciaCard: React.FC<OcorrenciaCardProps> = ({
   );
 
   return (
-    <TouchableOpacity
-      activeOpacity={onPress ? 0.85 : 1}
+    <Card
+      mode="elevated"
+      elevation={1}
       onPress={onPress}
-      style={styles.card}
+      style={[styles.card, { backgroundColor: theme.colors.surface }]}
     >
-      <View
-        style={[
-          styles.criticidadeStripe,
-          { backgroundColor: criticidadeColor },
-        ]}
-      />
-
-      <View style={styles.content}>
-        <View style={styles.headerRow}>
-          <View
-            style={[
-              styles.badge,
-              {
-                backgroundColor: `${criticidadeColor}20`,
-                borderColor: criticidadeColor,
-              },
+      <Card.Content style={styles.content}>
+        <Surface style={styles.headerRow} elevation={0}>
+          <Chip
+            compact
+            mode="flat"
+            style={{ backgroundColor: criticidadePalette.container }}
+            textStyle={[
+              styles.chipText,
+              { color: criticidadePalette.onContainer },
             ]}
           >
-            <View
-              style={[styles.dot, { backgroundColor: criticidadeColor }]}
-            />
-            <Text style={[styles.badgeText, { color: criticidadeColor }]}>
-              {criticidadeMeta.label.toUpperCase()}
-            </Text>
-          </View>
+            {criticidadeMeta.label.toUpperCase()}
+          </Chip>
 
-          <View
-            style={[
-              styles.badge,
-              {
-                backgroundColor: `${statusColor}18`,
-                borderColor: statusColor,
-              },
-            ]}
+          <Chip
+            compact
+            mode="flat"
+            icon={statusMeta.icon}
+            style={{ backgroundColor: statusPalette.container }}
+            textStyle={[styles.chipText, { color: statusPalette.onContainer }]}
           >
-            <Ionicons
-              name={statusMeta.icon as any}
-              size={12}
-              color={statusColor}
-              style={{ marginRight: 4 }}
-            />
-            <Text style={[styles.badgeText, { color: statusColor }]}>
-              {statusMeta.label}
-            </Text>
-          </View>
+            {statusMeta.label}
+          </Chip>
 
           {ocorrencia.protocoloOs && (
-            <Text style={styles.protocolText}>#{ocorrencia.protocoloOs}</Text>
+            <Text
+              variant="labelSmall"
+              style={[
+                styles.protocolText,
+                { color: theme.colors.onSurfaceVariant },
+              ]}
+            >
+              #{ocorrencia.protocoloOs}
+            </Text>
           )}
-        </View>
+        </Surface>
 
-        <View style={styles.titleRow}>
-          <View style={styles.categoryIconBox}>
-            <Ionicons
-              name={categoriaMeta.icon as any}
-              size={20}
-              color={colors.primary}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.title} numberOfLines={2}>
+        <Surface style={styles.titleRow} elevation={0}>
+          <Avatar.Icon
+            size={40}
+            icon={categoriaMeta.icon}
+            color={theme.colors.onPrimaryContainer}
+            style={{ backgroundColor: theme.colors.primaryContainer }}
+          />
+          <Surface style={styles.titleTextWrap} elevation={0}>
+            <Text
+              variant="titleMedium"
+              numberOfLines={2}
+              style={{ color: theme.colors.onSurface, fontWeight: '700' }}
+            >
               {ocorrencia.titulo}
             </Text>
-            <Text style={styles.categoryLabel}>{categoriaMeta.label}</Text>
-          </View>
+            <Text
+              variant="bodySmall"
+              style={{ color: theme.colors.onSurfaceVariant }}
+            >
+              {ocorrencia.categoria === 'OUTROS' &&
+              ocorrencia.categoriaCustomizada
+                ? `Outros: ${ocorrencia.categoriaCustomizada}`
+                : categoriaMeta.label}
+            </Text>
+          </Surface>
           {ocorrencia.fotoUrl && (
             <Image
               source={{ uri: ocorrencia.fotoUrl }}
-              style={styles.thumbnail}
+              style={[
+                styles.thumbnail,
+                { backgroundColor: theme.colors.surfaceVariant },
+              ]}
             />
           )}
-        </View>
+        </Surface>
 
-        <Text style={styles.description} numberOfLines={2}>
+        <Text
+          variant="bodyMedium"
+          numberOfLines={2}
+          style={[
+            styles.description,
+            { color: theme.colors.onSurfaceVariant },
+          ]}
+        >
           {ocorrencia.descricao}
         </Text>
 
-        <View style={styles.metaRow}>
-          <View style={styles.locationRow}>
+        <Surface style={styles.metaRow} elevation={0}>
+          <Surface style={styles.locationRow} elevation={0}>
             <Ionicons
               name="location-outline"
               size={14}
-              color={colors.accent}
+              color={theme.colors.secondary}
             />
-            <Text style={styles.locationText} numberOfLines={1}>
+            <Text
+              variant="bodySmall"
+              numberOfLines={1}
+              style={[
+                styles.locationText,
+                { color: theme.colors.onSurfaceVariant },
+              ]}
+            >
               {ocorrencia.enderecoReferencia}
             </Text>
-          </View>
-          <Text style={styles.dateText}>{formattedDate}</Text>
-        </View>
+          </Surface>
+          <Text
+            variant="labelSmall"
+            style={{ color: theme.colors.onSurfaceVariant }}
+          >
+            {formattedDate}
+          </Text>
+        </Surface>
 
-        <View style={styles.authorRow}>
+        <Surface style={styles.authorRow} elevation={0}>
           <Ionicons
             name="person-circle-outline"
             size={14}
-            color={colors.textMuted}
+            color={theme.colors.onSurfaceVariant}
           />
-          <Text style={styles.authorText} numberOfLines={1}>
+          <Text
+            variant="labelSmall"
+            numberOfLines={1}
+            style={{ color: theme.colors.onSurfaceVariant }}
+          >
             Solicitante: {ocorrencia.autorNome}
           </Text>
-        </View>
+        </Surface>
 
         {ocorrencia.parecerIa && (
-          <View style={styles.aiBox}>
+          <Surface
+            elevation={0}
+            style={[
+              styles.aiBox,
+              {
+                backgroundColor: theme.colors.surfaceVariant,
+              },
+            ]}
+          >
             <Ionicons
               name="sparkles-outline"
-              size={14}
-              color={colors.primary}
+              size={15}
+              color={theme.colors.primary}
               style={{ marginTop: 2 }}
             />
-            <Text style={styles.aiText} numberOfLines={2}>
+            <Text
+              variant="bodySmall"
+              numberOfLines={2}
+              style={[
+                styles.aiText,
+                { color: theme.colors.onSurfaceVariant },
+              ]}
+            >
               {ocorrencia.parecerIa}
             </Text>
-          </View>
+          </Surface>
         )}
 
         {showActions && (
-          <View style={styles.actionsRow}>
-            <TouchableOpacity
-              style={styles.detailButton}
-              onPress={onPress}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name="eye-outline"
-                size={15}
-                color={colors.accent}
-              />
-              <Text style={styles.detailButtonText}>Detalhes</Text>
-            </TouchableOpacity>
-
-            {onEdit && (
-              <TouchableOpacity
-                style={styles.editButton}
-                onPress={onEdit}
-                activeOpacity={0.8}
+          <>
+            <Divider style={styles.actionsDivider} />
+            <Surface style={styles.actionsRow} elevation={0}>
+              <Button
+                mode="contained-tonal"
+                compact
+                icon="eye-outline"
+                onPress={onPress}
+                style={styles.actionBtn}
               >
-                <Ionicons
-                  name="create-outline"
-                  size={15}
-                  color={colors.primary}
-                />
-                <Text style={styles.editButtonText}>Editar</Text>
-              </TouchableOpacity>
-            )}
+                Detalhes
+              </Button>
 
-            {onDelete && ocorrencia.status === 'ABERTO' ? (
-              <TouchableOpacity
-                style={styles.deleteButton}
-                onPress={onDelete}
-                activeOpacity={0.8}
-              >
-                <Ionicons
-                  name="trash-outline"
-                  size={15}
-                  color={colors.danger}
-                />
-                <Text style={styles.deleteButtonText}>Cancelar</Text>
-              </TouchableOpacity>
-            ) : (
-              onDelete && (
-                <View style={styles.lockedDeleteBadge}>
-                  <Ionicons
-                    name="lock-closed-outline"
-                    size={13}
-                    color={colors.textMuted}
-                  />
-                  <Text style={styles.lockedDeleteText}>Em OS</Text>
-                </View>
-              )
-            )}
-          </View>
+              {onEdit && (
+                <Button
+                  mode="outlined"
+                  compact
+                  icon="create-outline"
+                  onPress={onEdit}
+                  style={styles.actionBtn}
+                >
+                  Editar
+                </Button>
+              )}
+
+              {onDelete && ocorrencia.status === 'ABERTO' ? (
+                <Button
+                  mode="contained-tonal"
+                  compact
+                  icon="trash-outline"
+                  buttonColor={theme.colors.errorContainer}
+                  textColor={theme.colors.onErrorContainer}
+                  onPress={onDelete}
+                  style={styles.actionBtn}
+                >
+                  Cancelar
+                </Button>
+              ) : (
+                onDelete && (
+                  <Chip
+                    compact
+                    mode="outlined"
+                    icon="lock-closed-outline"
+                    style={styles.lockedChip}
+                  >
+                    Em OS
+                  </Chip>
+                )
+              )}
+            </Surface>
+          </>
         )}
-      </View>
-    </TouchableOpacity>
+      </Card.Content>
+    </Card>
   );
 };
 
 const styles = StyleSheet.create({
   card: {
-    flexDirection: 'row',
-    backgroundColor: '#1E1E1E',
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: '#333333',
     marginBottom: spacing.md,
-    overflow: 'hidden',
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.35,
-    shadowRadius: 4,
-  },
-  criticidadeStripe: {
-    width: 5,
+    borderRadius: radius.lg,
   },
   content: {
-    flex: 1,
-    padding: spacing.lg,
+    paddingVertical: spacing.md,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: spacing.sm,
+    gap: spacing.xs + 2,
     marginBottom: spacing.sm + 2,
+    backgroundColor: 'transparent',
   },
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
-    borderRadius: radius.full,
-    borderWidth: 1,
-  },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    marginRight: 5,
-  },
-  badgeText: {
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+  chipText: {
+    fontSize: 10.5,
+    fontWeight: '700',
   },
   protocolText: {
     marginLeft: 'auto',
-    color: colors.textMuted,
-    fontSize: 11,
     fontWeight: '700',
   },
   titleRow: {
@@ -289,160 +304,73 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm + 2,
     marginBottom: spacing.sm,
+    backgroundColor: 'transparent',
   },
-  categoryIconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: radius.md,
-    backgroundColor: colors.primaryMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    color: colors.textPrimary,
-    fontSize: 15,
-    fontWeight: '700',
-    lineHeight: 20,
-  },
-  categoryLabel: {
-    color: colors.textSecondary,
-    fontSize: 12,
-    marginTop: 2,
+  titleTextWrap: {
+    flex: 1,
+    backgroundColor: 'transparent',
   },
   thumbnail: {
     width: 48,
     height: 48,
     borderRadius: radius.sm,
-    backgroundColor: colors.surfaceElevated,
   },
   description: {
-    color: colors.textSecondary,
-    fontSize: 13,
-    lineHeight: 18,
     marginBottom: spacing.sm + 2,
+    lineHeight: 19,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
+    backgroundColor: 'transparent',
   },
   locationRow: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    backgroundColor: 'transparent',
   },
   locationText: {
     flex: 1,
-    color: colors.textSecondary,
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  dateText: {
-    color: colors.textMuted,
-    fontSize: 11,
   },
   authorRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
     marginTop: 6,
-  },
-  authorText: {
-    color: colors.textMuted,
-    fontSize: 11.5,
-    fontWeight: '600',
+    backgroundColor: 'transparent',
   },
   aiBox: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 6,
+    gap: 8,
     marginTop: spacing.sm + 2,
-    padding: spacing.sm,
-    borderRadius: radius.sm,
-    backgroundColor: colors.backgroundSecondary,
-    borderWidth: 1,
-    borderColor: colors.surfaceBorder,
+    padding: spacing.sm + 2,
+    borderRadius: radius.md,
   },
   aiText: {
     flex: 1,
-    color: colors.textSecondary,
-    fontSize: 11.5,
-    lineHeight: 16,
+    lineHeight: 17,
+  },
+  actionsDivider: {
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
   },
   actionsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: spacing.md,
-    paddingTop: spacing.sm + 2,
-    borderTopWidth: 1,
-    borderTopColor: colors.surfaceBorder,
     gap: spacing.xs + 2,
+    backgroundColor: 'transparent',
   },
-  detailButton: {
+  actionBtn: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    paddingVertical: spacing.sm,
     borderRadius: radius.sm,
-    backgroundColor: colors.accentMuted,
   },
-  detailButtonText: {
-    color: colors.accent,
-    fontSize: 11.5,
-    fontWeight: '700',
-  },
-  editButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    paddingVertical: spacing.sm,
+  lockedChip: {
     borderRadius: radius.sm,
-    backgroundColor: colors.primaryMuted,
-    borderWidth: 1,
-    borderColor: colors.primary,
-  },
-  editButtonText: {
-    color: colors.primary,
-    fontSize: 11.5,
-    fontWeight: '700',
-  },
-  deleteButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.sm,
-    backgroundColor: colors.dangerMuted,
-  },
-  deleteButtonText: {
-    color: colors.danger,
-    fontSize: 11.5,
-    fontWeight: '700',
-  },
-  lockedDeleteBadge: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.sm,
-    backgroundColor: colors.backgroundSecondary,
-    borderWidth: 1,
-    borderColor: colors.surfaceBorder,
-  },
-  lockedDeleteText: {
-    color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: '600',
   },
 });

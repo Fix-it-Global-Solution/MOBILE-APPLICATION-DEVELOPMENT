@@ -1,6 +1,7 @@
 import React from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
-import { colors, radius, spacing } from '../styles/theme';
+import { Image, StyleSheet } from 'react-native';
+import { Chip, Surface, useTheme } from 'react-native-paper';
+import { radius, spacing } from '../styles/theme';
 
 interface FixItLogoProps {
   size?: 'sm' | 'md' | 'lg';
@@ -11,76 +12,80 @@ export const FixItLogo: React.FC<FixItLogoProps> = ({
   size = 'md',
   showTagline = true,
 }) => {
-  const dimensions =
-    size === 'lg' ? 132 : size === 'md' ? 92 : 44;
+  const theme = useTheme();
+  const dimensions = size === 'lg' ? 120 : size === 'md' ? 88 : 42;
+  const innerPadding = size === 'sm' ? 6 : 12;
 
   return (
-    <View style={styles.container}>
-      <View
+    <Surface style={styles.container} elevation={0}>
+      <Surface
+        elevation={2}
         style={[
           styles.logoWrapper,
           {
             width: dimensions,
             height: dimensions,
+            padding: innerPadding,
             borderRadius: size === 'sm' ? radius.md : radius.xl,
+            backgroundColor: theme.colors.surface,
+            borderColor: theme.colors.outlineVariant,
           },
         ]}
       >
         <Image
           source={require('../../assets/logo.png')}
-          style={{ width: dimensions - 6, height: dimensions - 6 }}
+          tintColor={theme.colors.primary}
+          style={{
+            width: dimensions - innerPadding * 2,
+            height: dimensions - innerPadding * 2,
+            tintColor: theme.colors.primary,
+          }}
           resizeMode="contain"
         />
-      </View>
+      </Surface>
 
       {showTagline && (
-        <View style={styles.textBlock}>
-          <View style={styles.badgeRow}>
-            <View style={styles.liveDot} />
-            <Text style={styles.badgeText}>CITIZENTECH • ZELADORIA INTELIGENTE</Text>
-          </View>
-        </View>
+        <Chip
+          mode="outlined"
+          compact
+          icon="shield-checkmark-outline"
+          style={[
+            styles.taglineChip,
+            {
+              backgroundColor: theme.colors.surface,
+              borderColor: theme.colors.outlineVariant,
+            },
+          ]}
+          textStyle={[
+            styles.taglineText,
+            { color: theme.colors.onSurfaceVariant },
+          ]}
+        >
+          CITIZENTECH • ZELADORIA INTELIGENTE
+        </Chip>
       )}
-    </View>
+    </Surface>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
+    backgroundColor: 'transparent',
   },
   logoWrapper: {
-    backgroundColor: '#000000',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: colors.surfaceBorder,
+    overflow: 'hidden',
   },
-  textBlock: {
+  taglineChip: {
     marginTop: spacing.sm,
-    alignItems: 'center',
-  },
-  badgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 5,
     borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: colors.surfaceBorder,
   },
-  liveDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: colors.primary,
-    marginRight: 6,
-  },
-  badgeText: {
-    color: colors.textSecondary,
+  taglineText: {
     fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 1.1,
+    letterSpacing: 0.8,
   },
 });

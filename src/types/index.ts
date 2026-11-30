@@ -15,7 +15,8 @@ export type CategoriaOcorrencia =
   | 'DESCARTE_LIXO'
   | 'DRENAGEM_BUEIRO'
   | 'SINALIZACAO_VIARIA'
-  | 'QUEDA_ARVORE';
+  | 'QUEDA_ARVORE'
+  | 'OUTROS';
 
 export interface Usuario {
   id: number;
@@ -25,11 +26,18 @@ export interface Usuario {
   dataCadastro?: string;
 }
 
+export interface GuestSessionData {
+  nomeCompleto: string;
+  telefone: string;
+  isGuest: true;
+}
+
 export interface Ocorrencia {
   id: number;
   titulo: string;
   descricao: string;
   categoria: CategoriaOcorrencia;
+  categoriaCustomizada?: string;
   criticidade: CriticidadeNivel;
   latitude: number;
   longitude: number;
@@ -40,6 +48,8 @@ export interface Ocorrencia {
   dataAtualizacao?: string;
   usuarioId: number;
   autorNome: string;
+  solicitanteNome?: string;
+  solicitanteTelefone?: string;
   parecerIa?: string;
   secretariaRecomendada?: string;
   protocoloOs?: string;
@@ -69,32 +79,44 @@ export interface OcorrenciaRequestDTO {
   titulo: string;
   descricao: string;
   categoria: CategoriaOcorrencia;
+  categoriaCustomizada?: string;
   criticidade: CriticidadeNivel;
   latitude: number;
   longitude: number;
   enderecoReferencia: string;
   fotoUrl?: string;
   usuarioId: number;
+  solicitanteNome?: string;
+  solicitanteTelefone?: string;
+  isGuest?: boolean;
 }
 
 export interface OcorrenciaUpdateDTO {
   titulo: string;
   descricao: string;
   categoria: CategoriaOcorrencia;
+  categoriaCustomizada?: string;
   criticidade: CriticidadeNivel;
   enderecoReferencia: string;
   status?: StatusOcorrencia;
   fotoUrl?: string;
 }
 
+export type GuestRouteParams = {
+  nomeCompleto?: string;
+  telefone?: string;
+  isGuest?: boolean;
+};
+
 export type AuthStackParamList = {
   Login: undefined;
   Register: undefined;
+  CreateOcorrenciaGuest?: GuestRouteParams;
 };
 
 export type MainTabParamList = {
   Dashboard: undefined;
-  CreateOcorrencia: undefined;
+  CreateOcorrencia: GuestRouteParams | undefined;
   MyOcorrencias: undefined;
   About: undefined;
 };

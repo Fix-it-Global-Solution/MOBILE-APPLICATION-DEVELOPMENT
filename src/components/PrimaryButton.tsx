@@ -1,21 +1,17 @@
 import React from 'react';
-import {
-  ActivityIndicator,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  TouchableOpacityProps,
-  ViewStyle,
-} from 'react-native';
+import { StyleProp, StyleSheet, ViewStyle } from 'react-native';
+import { Button, useTheme } from 'react-native-paper';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, spacing } from '../styles/theme';
+import { radius, spacing } from '../styles/theme';
 
-interface PrimaryButtonProps extends TouchableOpacityProps {
+interface PrimaryButtonProps {
   title: string;
   variant?: 'primary' | 'secondary' | 'outline' | 'danger';
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: keyof typeof Ionicons.glyphMap | string;
   loading?: boolean;
-  style?: ViewStyle;
+  disabled?: boolean;
+  onPress?: () => void;
+  style?: StyleProp<ViewStyle>;
 }
 
 export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
@@ -23,130 +19,81 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
   variant = 'primary',
   icon,
   loading = false,
-  disabled,
+  disabled = false,
+  onPress,
   style,
-  ...rest
 }) => {
-  const isDisabled = disabled || loading;
+  const theme = useTheme();
 
-  const getButtonStyle = () => {
+  const getMode = (): 'contained' | 'contained-tonal' | 'outlined' => {
     switch (variant) {
       case 'secondary':
-        return styles.secondaryBtn;
+        return 'contained-tonal';
       case 'outline':
-        return styles.outlineBtn;
+        return 'outlined';
       case 'danger':
-        return styles.dangerBtn;
+      case 'primary':
       default:
-        return styles.primaryBtn;
+        return 'contained';
     }
   };
 
-  const getTextStyle = () => {
+  const getButtonColor = (): string | undefined => {
     switch (variant) {
-      case 'secondary':
-        return styles.secondaryText;
-      case 'outline':
-        return styles.outlineText;
       case 'danger':
-        return styles.dangerText;
+        return theme.colors.error;
+      case 'secondary':
+        return theme.colors.secondaryContainer;
+      case 'outline':
+        return undefined;
+      case 'primary':
       default:
-        return styles.primaryText;
+        return theme.colors.primary;
     }
   };
 
-  const getIconColor = () => {
+  const getTextColor = (): string | undefined => {
     switch (variant) {
-      case 'secondary':
-        return colors.accent;
-      case 'outline':
-        return colors.textPrimary;
       case 'danger':
-        return colors.danger;
+        return theme.colors.onError;
+      case 'secondary':
+        return theme.colors.onSecondaryContainer;
+      case 'outline':
+        return theme.colors.onSurface;
+      case 'primary':
       default:
-        return colors.textInverse;
+        return theme.colors.onPrimary;
     }
   };
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.82}
-      disabled={isDisabled}
-      style={[
-        styles.baseBtn,
-        getButtonStyle(),
-        isDisabled && styles.disabledBtn,
-        style,
-      ]}
-      {...rest}
+    <Button
+      mode={getMode()}
+      icon={icon}
+      loading={loading}
+      disabled={disabled || loading}
+      onPress={onPress}
+      buttonColor={getButtonColor()}
+      textColor={getTextColor()}
+      contentStyle={styles.content}
+      labelStyle={styles.label}
+      style={[styles.button, style]}
     >
-      {loading ? (
-        <ActivityIndicator size="small" color={getIconColor()} />
-      ) : (
-        <>
-          {icon && (
-            <Ionicons
-              name={icon}
-              size={18}
-              color={getIconColor()}
-              style={styles.icon}
-            />
-          )}
-          <Text style={[styles.baseText, getTextStyle()]}>{title}</Text>
-        </>
-      )}
-    </TouchableOpacity>
+      {title}
+    </Button>
   );
 };
 
 const styles = StyleSheet.create({
-  baseBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 52,
+  button: {
     borderRadius: radius.md,
-    paddingHorizontal: spacing.lg,
   },
-  primaryBtn: {
-    backgroundColor: colors.primary,
+  content: {
+    minHeight: 48,
+    paddingHorizontal: spacing.sm,
   },
-  secondaryBtn: {
-    backgroundColor: colors.accentMuted,
-    borderWidth: 1,
-    borderColor: colors.accent,
-  },
-  outlineBtn: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.surfaceBorder,
-  },
-  dangerBtn: {
-    backgroundColor: colors.dangerMuted,
-    borderWidth: 1,
-    borderColor: colors.danger,
-  },
-  disabledBtn: {
-    opacity: 0.55,
-  },
-  icon: {
-    marginRight: spacing.sm,
-  },
-  baseText: {
-    fontSize: 15,
+  label: {
     fontWeight: '700',
-    letterSpacing: 0.3,
-  },
-  primaryText: {
-    color: colors.textInverse,
-  },
-  secondaryText: {
-    color: colors.accent,
-  },
-  outlineText: {
-    color: colors.textPrimary,
-  },
-  dangerText: {
-    color: colors.danger,
+    letterSpacing: 0.2,
   },
 });
