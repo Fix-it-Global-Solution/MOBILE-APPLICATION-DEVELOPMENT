@@ -26,7 +26,7 @@ import { ThemeMode, useAppTheme } from '../context/ThemeContext';
 import { radius, spacing } from '../styles/theme';
 
 export const APP_VERSION = 'Versão 1.0.0';
-export const COMMIT_HASH_REF = '9c13b49';
+export const COMMIT_HASH_REF = '0d918e6';
 
 interface TeamMember {
   nome: string;
